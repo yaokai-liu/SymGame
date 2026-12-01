@@ -1,0 +1,71 @@
+/**
+ * License
+ *
+ * SymGame - A Kind of Symbol Game
+ * Copyright (C) 2026 Yaokai Liu
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * Project Name: SymGame
+ * Module Name: include/SymGame
+ * Filename: enum.h
+ * Creator: Yaokai Liu
+ * Create Date: 2026-12-01
+ * Copyright (c) 2026 Yaokai Liu. All rights reserved.
+ **/
+
+#ifndef SYMGAME_ENUM_H
+#define SYMGAME_ENUM_H
+#include <stdint.h>
+
+enum SymGameKernelErrorCode : uint32_t {
+  SYMGAME_SUCCESS = 0,
+  SYMGAME_ERROR_UNKNOWN_TERM_TYPE,
+  SYMGAME_ERROR_KERNEL_ASSERT_TYPE,
+  SYMGAME_ERROR_UNRECOGNIZED_SYMBOL,
+};
+
+enum SYMGAME_CONTAINER_ID: size_t {
+  SYMGAME_CTR_NONE = 0,
+  SYMGAME_CTR_IDENT_TRIE,
+  SYMGAME_CTR_IDENT_ARRAY,
+  SYMGAME_CTR_TERM_ARRAY,
+  SYMGAME_CTR_TYPE_ARRAY,
+  SYMGAME_CTR_VAR_ARRAY,
+  SYMGAME_CTR_UNIVERSE,
+};
+
+enum SYMGAME_BASIC_TERM_ENUM : uint16_t {
+  SYMGAME_TERM_TYPE,
+  SYMGAME_TERM_VARIABLE,
+  SYMGAME_TERM_LAMBDA,
+  SYMGAME_TERM_APPLY,
+  SYMGAME_TERM_CONST,
+  SYMGAME_TERM_UNIVERSE,
+};
+
+enum SYMGAM_BASIC_TYPE_KIND: uint16_t {
+  SYMGAME_TYPE_EMPTY = 0,
+  SYMGAME_TYPE_UNIT,
+  SYMGAME_TYPE_DEP_FUNC,
+  SYMGAME_TYPE_DEP_PAIR,
+  SYMGAME_TYPE_FUNCTION,
+  SYMGAME_TYPE_PRODUCT,
+  SYMGAME_TYPE_COPRODUCT,
+  SYMGAME_TYPE_UNIVERSE,
+  SYMGAME_TYPE_PATH,
+  SYMGAME_TYPE_TYPE_VAR,
+};
+
+#endif //SYMGAME_ENUM_H
