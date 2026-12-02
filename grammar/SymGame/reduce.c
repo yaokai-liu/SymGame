@@ -56,35 +56,95 @@ CopairDecompose * SymGame_CopairDecompose_1 (Token argv[], SymGameContext *, Err
   return decompose;
 }
 
-CoproductType * SymGame_CoproductType_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
-  return nullptr;
+CoproductType * SymGame_CoproductType_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *) {
+  Type *left = argv[1].value;
+  Type *right = argv[3].value;
+  CoproductType *type = SGknl_add_normal_type(context->kernel, left, right, SYMGAME_TYPE_COPRODUCT);
+  return type;
 }
 
-Declaration * SymGame_Declaration_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator *allocator) {
+Declaration * SymGame_Declaration_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *allocator) {
+  REFER(const Identifier) ident = argv[0].value;
+  REFER(const Type) type = argv[2].value;
+  void *v_term;
+
+  v_term = AVLTree_get(context->type_tree, (uint64_t)ident);
+  if (v_term) {
+    // TODO: multi-defined
+    return nullptr;
+  }
+  v_term = AVLTree_get(context->var_tree, (uint64_t)ident);
+  if (v_term) {
+    // TODO: multi-defined
+    return nullptr;
+  }
+  REFER(const Term) term = SGknl_add_var_term(context->kernel, context->bind_index, context->bind_level, type);
+  if (SGknl_check_universe(context->kernel, type)) {
+    REFER(const Term) v_type_var = SGknl_add_type_var(context->kernel, term);
+    AVLTree_set(context->type_tree, (uint64_t)ident, (void *)v_type_var);
+  } else {
+    AVLTree_set(context->var_tree, (uint64_t)ident, (void *)term);
+  }
+  context->bind_index += 1;
   Declaration *declaration = allocator->calloc(1, sizeof(Declaration));
-  declaration->ident = argv[0].value;
-  declaration->type = argv[2].value;
+  declaration->ident = ident;
+  declaration->type = type;
   return declaration;
 }
 
-Definition * SymGame_Definition_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
-  return nullptr;
+Definition * SymGame_Definition_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *) {
+  Parameter *param = argv[1].value;
+  REFER(const Term) term = argv[2].value;
+
+  REFER(const Term) term_type = SGknl_get_term_type(context->kernel, term);
+  REFER(const Term) param_type = SGknl_get_term_type(context->kernel, param->type);
+  if (term_type != param_type) {
+    // TODO: TypeError
+    return nullptr;
+  }
+  if (SGknl_check_universe(context->kernel, term_type)) {
+    AVLTree_set(context->type_tree, (uint64_t)param->ident, (void *)term);
+  } else {
+    AVLTree_set(context->var_tree, (uint64_t)param->ident, (void *)term);
+  }
+  return param;
 }
 
-Definition * SymGame_Definition_1 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
-  return nullptr;
+Definition * SymGame_Definition_1 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *) {
+  Parameter *param = argv[1].value;
+
+  AVLTree_set(context->type_tree, (uint64_t)param->ident, (void *)param->type);
+  AVLTree_set(context->var_tree, (uint64_t)param->ident, nullptr);
+  return param;
 }
 
-DependentFunctionType * SymGame_DependentFunctionType_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
-  return nullptr;
+DependentFunctionType * SymGame_DependentFunctionType_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *allocator) {
+  Parameter *param = argv[1].value;
+  REFER(const Type) result = argv[3].value;
+  REFER(const Term) term = SGknl_check_universe(context->kernel, param->type)
+                         ? AVLTree_get(context->type_tree, (uint64_t)param->ident)
+                         : AVLTree_get(context->var_tree, (uint64_t)param->ident);
+  DependentFunctionType *type = SGknl_add_normal_type(context->kernel, term, result, SYMGAME_TYPE_DEP_FUNC);
+  allocator->free(param);
+  return type;
 }
 
-DependentPairType * SymGame_DependentPairType_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
-  return nullptr;
+DependentPairType * SymGame_DependentPairType_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *allocator) {
+  Parameter *param = argv[1].value;
+  REFER(const Type) right = argv[3].value;
+  REFER(const Term) left = SGknl_check_universe(context->kernel, param->type)
+                         ? AVLTree_get(context->type_tree, (uint64_t)param->ident)
+                         : AVLTree_get(context->var_tree, (uint64_t)param->ident);
+  DependentFunctionType *type = SGknl_add_normal_type(context->kernel, left, right, SYMGAME_TYPE_DEP_PAIR);
+  allocator->free(param);
+  return type;
 }
 
-FunctionType * SymGame_FunctionType_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
-  return nullptr;
+FunctionType * SymGame_FunctionType_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *) {
+  REFER(const Type) param = argv[0].value;
+  REFER(const Type) result = argv[2].value;
+  DependentFunctionType *type = SGknl_add_normal_type(context->kernel, param, result, SYMGAME_TYPE_DEP_FUNC);
+  return type;
 }
 
 LambdaFunction * SymGame_LambdaFunction_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
@@ -103,28 +163,28 @@ PairDecompose * SymGame_PairDecompose_0 (Token [], SymGameContext *, ErrInfo *, 
   return nullptr;
 }
 
-Parameter * SymGame_Parameter_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *allocator) {
-  Declaration *declaration = argv[1].value;
-  Parameter *parameter = nullptr;
-  if (SGknl_check_universe(context->kernel, declaration->type)) {
-
-  } else {
-
-  }
-  allocator->free(declaration);
-  return parameter;
+Parameter * SymGame_Parameter_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator *) {
+  Declaration *param = argv[1].value;
+  return param;
 }
 
 PathApplication * SymGame_PathApplication_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
   return nullptr;
 }
 
-PathType * SymGame_PathType_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
-  return nullptr;
+PathType * SymGame_PathType_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *) {
+  REFER(const Term) left = argv[0].value;
+  REFER(const Term) right = argv[2].value;
+  REFER(const Type) habitat = argv[4].value;
+  DependentFunctionType *type = SGknl_add_path_type(context->kernel, left, right, habitat);
+  return type;
 }
 
-ProductType * SymGame_ProductType_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
-  return nullptr;
+ProductType * SymGame_ProductType_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *) {
+  REFER(const Type) left = argv[0].value;
+  REFER(const Type) right = argv[2].value;
+  DependentFunctionType *type = SGknl_add_normal_type(context->kernel, left, right, SYMGAME_TYPE_DEP_PAIR);
+  return type;
 }
 
 ReflTerm * SymGame_ReflTerm_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {

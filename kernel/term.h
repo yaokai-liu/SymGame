@@ -31,52 +31,77 @@
 #include <SymGame/kernel.h>
 
 typedef struct {
-  Term * param;
-  Term *result;
+  REFER(const Term) param;
+  REFER(const Term) result;
 } FuncTypeTerm;
 
 typedef struct {
-  Term * left;
-  Term *right;
+  REFER(const Term) left;
+  REFER(const Term) right;
 } PairTypeTerm, CoprodTypeTerm;
 
 typedef struct {
-  Term *left;
-  Term *right;
-  Term *habitat;
+  REFER(const Term) left;
+  REFER(const Term) right;
+  REFER(const Term) habitat;
 } PathTypeTerm;
 
+typedef struct {
+  REFER(const Term) target;
+} TypeVarTerm;
+
 typedef union TypeRecord {
-  FuncTypeTerm func;
-  PairTypeTerm pair;
+  FuncTypeTerm    func;
+  PairTypeTerm    pair;
   CoprodTypeTerm  coprod;
   PathTypeTerm    path;
+  TypeVarTerm     var;
 } TypeRecord;
 
 typedef struct TypeTerm {
-  TypeRecord *record;
+  REFER(const TypeRecord) record;
   size_t level: 52;
   uint16_t kind: 12;
 } TypeTerm;
 
 typedef struct {
-  Term *left;
-  Term *right;
+  REFER(const Term) left;
+  REFER(const Term) right;
 } PairTerm;
 
 typedef struct {
-  Term *left;
-  Term *right;
+  REFER(const Term) left;
+  REFER(const Term) right;
 } CopairTerm;
 
 typedef struct {
-  Term *param;
-  Term *body;
+  REFER(const Term) pair;
+  REFER(const Term) member;
+} DePairTerm;
+
+typedef struct ConditionTerm {
+  REFER(const Term) scrutinee;
+  REFER(const Term) type;
+} ConditionTerm;
+
+typedef struct BranchTerm {
+  REFER(const Term) left;
+  REFER(const Term) right;
+} BranchTerm;
+
+typedef struct {
+  REFER(const Term) condition;
+  REFER(const Term) branch;
+} DeCopairTerm;
+
+typedef struct {
+  REFER(const Term) param;
+  REFER(const Term) body;
 } LambdaTerm;
 
 typedef struct {
-  Term *func;
-  Term *arg;
+  REFER(const Term) func;
+  REFER(const Term) arg;
 } ApplyTerm;
 
 typedef struct {
@@ -91,13 +116,19 @@ typedef struct VariableTerm {
 
 typedef struct Term {
   union {
-    TypeTerm     type;
-    LambdaTerm   lamb;
-    ApplyTerm    appl;
-    ConstTerm    cst;
-    VariableTerm var;
+    TypeTerm          type;
+    LambdaTerm        lamb;
+    PairTerm          pair;
+    CopairTerm        copair;
+    DePairTerm        depair;
+    DeCopairTerm      decopair;
+    ConditionTerm     cond;
+    BranchTerm        branch;
+    ApplyTerm         appl;
+    ConstTerm         cst;
+    VariableTerm      var;
   } value;
-  REFER(Term) type;
+  REFER(const Term) type;
   uint32_t tag;
 } Term;
 

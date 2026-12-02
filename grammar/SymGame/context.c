@@ -34,12 +34,11 @@ SymGameContext *SymGameContext_new(const Allocator *allocator) {
   context->allocator = allocator;
   context->ident_trie = CharTrie_new(allocator);
   context->ident_array = Array_new(sizeof(char), SYMGAME_CTR_IDENT_ARRAY, allocator);
-  context->term_array = Array_new(sizeof(Term), SYMGAME_CTR_TERM_ARRAY, allocator);
-  context->type_array = Array_new(sizeof(Type), SYMGAME_CTR_TYPE_ARRAY, allocator);
-  context->var_array = Array_new(sizeof(Identifier), SYMGAME_CTR_TYPE_ARRAY, allocator);
+  context->type_tree = AVLTree_new(allocator, nullptr);
+  context->var_tree = AVLTree_new(allocator, nullptr);
   return context;
 }
 
-void SymGameContext_state_action(SymGameContext *context, uint32_t state, Token *, const Allocator *allocator) {
+void SymGameContext_state_action(SymGameContext *, uint32_t , Token *, const Allocator *) {
 
 }

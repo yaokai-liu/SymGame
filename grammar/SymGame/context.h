@@ -40,10 +40,10 @@ typedef struct SymGameContext {
   const Allocator *allocator;
   CharTrie * ident_trie;
   Array * ident_array;
-  Array * term_array;
-  Array * type_array;
-  Array * var_array;
-  size_t  bind_depth;
+  AVLTree * type_tree;
+  AVLTree * var_tree;
+  size_t  bind_index;
+  size_t  bind_level;
   SGknl *kernel;
 } SymGameContext, SGCtx;
 

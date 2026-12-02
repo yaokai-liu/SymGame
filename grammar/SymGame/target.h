@@ -31,8 +31,7 @@
 #include "term.h"
 
 typedef struct CopairDecompose CopairDecompose;
-typedef struct Term Term;
-typedef Term Argument;
+typedef const Term Argument;
 typedef struct Sentence Sentence;
 typedef struct ReflTerm ReflTerm;
 typedef struct TermApplication TermApplication;
@@ -42,11 +41,9 @@ typedef struct PairDecompose PairDecompose;
 typedef struct TermAtom TermAtom;
 typedef struct PathApplication PathApplication;
 typedef struct CopairCompose CopairCompose, PairCompose;
-typedef struct Definition Definition;
 typedef struct TypeIntro TypeIntro;
-typedef struct Declaration Declaration;
-typedef Term Parameter;
-typedef TypeTerm Type;
+typedef struct Declaration Declaration, Parameter, Definition;
+typedef const Term Type;
 typedef Type PathType;
 typedef Type ProductType;
 typedef Type TypeApplication;
@@ -97,22 +94,17 @@ typedef struct PathApplication {
 } PathApplication;
 
 typedef struct CopairCompose {
-  Term *first;
-  Term *second;
+  REFER(const Term)       first;
+  REFER(const Term)       second;
 } CopairCompose, PairCompose;
-
-typedef struct Definition {
-
-} Definition;
 
 typedef struct TypeIntro {
 
 } TypeIntro;
 
 typedef struct Declaration {
-  Identifier * ident;
-  Type *       type;
+  REFER(const Identifier) ident;
+  REFER(const Type)       type;
 } Declaration;
-
 
 #endif //SYMGAME_TARGET_H
