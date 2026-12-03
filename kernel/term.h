@@ -30,27 +30,94 @@
 #include <extint.h>
 #include <SymGame/kernel.h>
 
-typedef struct {
+typedef struct ApplyTypeTerm ApplyTypeTerm;
+typedef struct FuncTypeTerm FuncTypeTerm;
+typedef struct PairTypeTerm PairTypeTerm, CoprodTypeTerm;
+typedef struct PathTypeTerm PathTypeTerm;
+typedef struct TypeVarTerm TypeVarTerm;
+typedef union TypeRecord TypeRecord;
+typedef struct TypeTerm TypeTerm;
+typedef struct PairTerm PairTerm;
+typedef struct CopairTerm CopairTerm;
+typedef struct DePairTerm DePairTerm;
+typedef struct BranchTerm BranchTerm;
+typedef struct DeCopairTerm DeCopairTerm;
+typedef struct LambdaTerm LambdaTerm;
+typedef struct ApplyTerm ApplyTerm;
+typedef struct ConstTerm ConstTerm;
+typedef struct VariableTerm VariableTerm;
+
+typedef struct ApplyTypeTerm {
+  REFER(const Term) dep;
+  REFER(const Term) arg;
+} ApplyTypeTerm;
+
+typedef struct FuncTypeTerm {
   REFER(const Term) param;
   REFER(const Term) result;
 } FuncTypeTerm;
 
-typedef struct {
+typedef struct PairTypeTerm {
   REFER(const Term) left;
   REFER(const Term) right;
 } PairTypeTerm, CoprodTypeTerm;
 
-typedef struct {
-  REFER(const Term) left;
-  REFER(const Term) right;
-  REFER(const Term) habitat;
+typedef struct PathTypeTerm {
+  REFER(const PairTerm) pair;
+  REFER(const Term)     habitat;
 } PathTypeTerm;
 
-typedef struct {
+typedef struct TypeVarTerm {
   REFER(const Term) target;
 } TypeVarTerm;
 
+typedef struct PairTerm {
+  REFER(const Term) left;
+  REFER(const Term) right;
+} PairTerm;
+
+typedef struct CopairTerm {
+  REFER(const Term) term;
+  REFER(const Term) type;
+} CopairTerm;
+
+typedef struct DePairTerm {
+  REFER(const Term) pair;
+  REFER(const Term) member;
+} DePairTerm;
+
+typedef struct BranchTerm {
+  REFER(const Term) left;
+  REFER(const Term) right;
+} BranchTerm;
+
+typedef struct DeCopairTerm {
+  REFER(const Term) scrutinee;
+  REFER(const Term) branch;
+} DeCopairTerm;
+
+typedef struct LambdaTerm {
+  REFER(const Term) param;
+  REFER(const Term) body;
+} LambdaTerm;
+
+typedef struct ApplyTerm {
+  REFER(const Term) func;
+  REFER(const Term) arg;
+} ApplyTerm;
+
+typedef struct ConstTerm {
+  const uint64_t index;
+  const uint64_t level_desc;
+} ConstTerm;
+
+typedef struct VariableTerm {
+  const uint64_t index;
+  const uint64_t level;
+} VariableTerm;
+
 typedef union TypeRecord {
+  ApplyTypeTerm   appl;
   FuncTypeTerm    func;
   PairTypeTerm    pair;
   CoprodTypeTerm  coprod;
@@ -64,65 +131,14 @@ typedef struct TypeTerm {
   uint16_t kind: 12;
 } TypeTerm;
 
-typedef struct {
-  REFER(const Term) left;
-  REFER(const Term) right;
-} PairTerm;
-
-typedef struct {
-  REFER(const Term) left;
-  REFER(const Term) right;
-} CopairTerm;
-
-typedef struct {
-  REFER(const Term) pair;
-  REFER(const Term) member;
-} DePairTerm;
-
-typedef struct ConditionTerm {
-  REFER(const Term) scrutinee;
-  REFER(const Term) type;
-} ConditionTerm;
-
-typedef struct BranchTerm {
-  REFER(const Term) left;
-  REFER(const Term) right;
-} BranchTerm;
-
-typedef struct {
-  REFER(const Term) condition;
-  REFER(const Term) branch;
-} DeCopairTerm;
-
-typedef struct {
-  REFER(const Term) param;
-  REFER(const Term) body;
-} LambdaTerm;
-
-typedef struct {
-  REFER(const Term) func;
-  REFER(const Term) arg;
-} ApplyTerm;
-
-typedef struct {
-  const uint64_t index;
-  const uint64_t level_desc;
-} ConstTerm;
-
-typedef struct VariableTerm {
-  const uint64_t index;
-  const uint64_t level;
-} VariableTerm;
-
 typedef struct Term {
   union {
     TypeTerm          type;
-    LambdaTerm        lamb;
+    LambdaTerm        func;
     PairTerm          pair;
     CopairTerm        copair;
     DePairTerm        depair;
     DeCopairTerm      decopair;
-    ConditionTerm     cond;
     BranchTerm        branch;
     ApplyTerm         appl;
     ConstTerm         cst;

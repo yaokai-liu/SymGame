@@ -29,7 +29,6 @@
 #define SYMGAME_KERNEL_H
 #include <allocator.h>
 #include <stdint.h>
-#include <SymGame/enum.h>
 typedef struct Term Term;
 typedef struct TypeTerm TypeTerm;
 typedef struct VariableTerm VariableTerm;

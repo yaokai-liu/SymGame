@@ -27,25 +27,24 @@
 
 #include "term.h"
 #include <allocator.h>
-#include "SymGame/kernel.h"
-#include "Aldas/avl-tree.h"
 #include <Aldas/array.h>
+#include <Aldas/avl-tree.h>
+#include "SymGame/kernel.h"
 #include "SymGame/enum.h"
 #include "term.h"
 
 #define max(a, b) ((a) > (b) ? (a) : (b))
+#define TYPE_TREE_COUNT (SYMGAME_BASIC_TYPE_COUNT - SYMGAME_TYPE_UNIT - 1)
+#define TERM_TREE_COUNT (SYMGAME_BASIC_TERM_COUNT - SYMGAME_TERM_TYPE - 1)
 
 typedef struct SymGameKernel {
-  SGknlErrInfo errinfo;
   const Allocator *allocator;
+  SGknlErrInfo *errinfo;
   Array *term_array;
+  Array *path_pair_array;
   Array *type_record_array;
-  AVLTree *type_trees[SYMGAME_TYPE_COPRODUCT - SYMGAME_TYPE_DEP_FUNC + 1];
-  AVLTree *path_type_tree;
-  AVLTree *var_type_tree;
-  AVLTree *bin_term_trees[SYMGAME_TERM_BRANCH - SYMGAME_TERM_PAIR + 1];
-  AVLTree *cst_term_tree;
-  AVLTree *var_term_tree;
+  AVLTree *type_trees[TYPE_TREE_COUNT];
+  AVLTree *term_trees[TERM_TREE_COUNT];
 } SymGameKernel, SGknl;
 
 #define SYMGAME_UNIVERSE_LEVEL_WIDTH  52
@@ -72,7 +71,6 @@ static uint64_t universe_level(REFER(const Term) term) {
   return ((size_t)term & SYMGAME_UNIVERSE_LEVEL_MASK);
 }
 
-
 static bool is_left_member(REFER(const Term) term) {
   return ((size_t)term & SYMGAME_MEMBER_VALUE_MASK) == SYMGAME_MEMBER_LEFT;
 }
@@ -85,16 +83,14 @@ SGknl *SGknl_new(const Allocator *allocator) {
   SGknl *kernel = allocator->calloc(1, sizeof(SGknl));
   kernel->allocator = allocator;
   kernel->term_array = Array_new(sizeof(Term), SYMGAME_CTR_TERM_ARRAY, allocator);
+  kernel->path_pair_array = Array_new(sizeof(PairTerm), SYMGAME_CTR_TERM_ARRAY, allocator);
   kernel->type_record_array = Array_new(sizeof(TypeRecord), SYMGAME_CTR_TYPE_ARRAY, allocator);
-  for (size_t i = SYMGAME_TYPE_DEP_FUNC; i <= SYMGAME_TYPE_COPRODUCT; i++) {
+  for (size_t i = 0; i < TYPE_TREE_COUNT; i++) {
     kernel->type_trees[i] = AVLTree_new(allocator, nullptr);
   }
-  for (size_t i = SYMGAME_TERM_PAIR; i <= SYMGAME_TERM_BRANCH; i++) {
-    kernel->bin_term_trees[i] = AVLTree_new(allocator, nullptr);
+  for (size_t i = 0; i < TERM_TREE_COUNT; i++) {
+    kernel->term_trees[i] = AVLTree_new(allocator, nullptr);
   }
-  kernel->path_type_tree = AVLTree_new(allocator, nullptr);
-  kernel->cst_term_tree = AVLTree_new(allocator, nullptr);
-  kernel->var_term_tree = AVLTree_new(allocator, nullptr);
   return kernel;
 }
 
@@ -123,7 +119,7 @@ static size_t SGknl_get_term_level(const SGknl *kernel, REFER(const Term) term) 
 }
 
 REFER(const Term) SGknl_add_type_var(const SGknl *kernel, REFER(const Term) var) {
-  AVLTree *top_tree = kernel->var_type_tree;
+  AVLTree *top_tree = kernel->type_trees[SYMGAME_TYPE_TYPE_VAR];
   REFER(const Term) v_type_term = AVLTree_get(top_tree, (uint64_t)var);
   if (!v_type_term) {
     const size_t term_lvl  = SGknl_get_term_level(kernel, var);
@@ -156,6 +152,7 @@ REFER(const Term) SGknl_add_normal_type(const SGknl *kernel, REFER(const Term) a
     const size_t term_lvl = max(param_lvl, result_lvl);
     TypeRecord record;
     switch (kind) {
+      case SYMGAME_TYPE_TYPE_APPLY:{ record.appl = (ApplyTypeTerm){ .dep = arg1, .arg = arg2 }; break; }
       case SYMGAME_TYPE_DEP_FUNC:{ record.func = (FuncTypeTerm){ .param = arg1, .result = arg2 }; break; }
       case SYMGAME_TYPE_DEP_PAIR:
       case SYMGAME_TYPE_COPRODUCT: { record.coprod = (CoprodTypeTerm){ .left = arg1, .right = arg2 }; break; }
@@ -175,7 +172,7 @@ REFER(const Term) SGknl_add_normal_type(const SGknl *kernel, REFER(const Term) a
 }
 
 REFER(const Term) SGknl_add_path_type(const SGknl *kernel, REFER(const Term) left, REFER(const Term) right, REFER(const Term) habitat) {
-  AVLTree *top_tree = kernel->path_type_tree;
+  AVLTree *top_tree = kernel->type_trees[SYMGAME_TYPE_PATH];
   AVLTree* mid_tree = AVLTree_get(top_tree, (uint64_t)habitat);
   if (!mid_tree) {
     mid_tree = AVLTree_new(kernel->allocator, nullptr);
@@ -189,9 +186,12 @@ REFER(const Term) SGknl_add_path_type(const SGknl *kernel, REFER(const Term) lef
   REFER(const Term) v_type_term = AVLTree_get(sub_tree, (uint64_t)right);
   if (!v_type_term) {
     const size_t term_lvl = SGknl_get_term_level(kernel, habitat);
-    const TypeRecord record = {.pair = { .left = left, .right = right }};
+    const TypeRecord pair = {.pair = { .left = left, .right = right }};
+    Array_append(kernel->path_pair_array, &pair, 1);
+    REFER(const PairTerm) v_pair = Array_last_virt(kernel->path_pair_array);
+    const TypeRecord record = {.path = {.pair = v_pair, .habitat = habitat}};
     Array_append(kernel->type_record_array, &record, 1);
-    REFER(TypeRecord) v_record = Array_last_virt(kernel->type_record_array);
+    REFER(const TypeRecord) v_record = Array_last_virt(kernel->type_record_array);
     const Term term = {
       .value.type = {.record = v_record, .kind = SYMGAME_TYPE_DEP_FUNC, .level = term_lvl},
       .type = universe_term(term_lvl), .tag = SYMGAME_TERM_TYPE
@@ -208,7 +208,7 @@ REFER(const Term) SGknl_add_single_term(const SGknl *kernel, uint64_t index, uin
     return universe_term(level);
   }
   if (tag == SYMGAME_TERM_CONST) {
-    AVLTree *top_tree = kernel->var_term_tree;
+    AVLTree *top_tree = kernel->term_trees[SYMGAME_TERM_VARIABLE];
     AVLTree* sub_tree = AVLTree_get(top_tree, level);
     if (!sub_tree) {
       sub_tree = AVLTree_new(kernel->allocator, nullptr);
@@ -221,7 +221,7 @@ REFER(const Term) SGknl_add_single_term(const SGknl *kernel, uint64_t index, uin
 }
 
 REFER(const Term) SGknl_add_var_term(const SGknl *kernel, uint64_t index, uint64_t level, REFER(const Term) type) {
-  AVLTree *top_tree = kernel->var_term_tree;
+  AVLTree *top_tree = kernel->term_trees[SYMGAME_TERM_VARIABLE];
   AVLTree* sub_tree = AVLTree_get(top_tree, index);
   if (!sub_tree) {
     sub_tree = AVLTree_new(kernel->allocator, nullptr);
@@ -242,7 +242,7 @@ REFER(const Term) SGknl_add_var_term(const SGknl *kernel, uint64_t index, uint64
 
 REFER(const Term) SGknl_add_bin_term(const SGknl *kernel, REFER(const Term) arg1, REFER(const Term) arg2, const uint32_t tag) {
   if (tag < SYMGAME_TERM_PAIR || tag > SYMGAME_TERM_APPLY) { return nullptr; }
-  AVLTree *top_tree = kernel->path_type_tree;
+  AVLTree *top_tree = kernel->term_trees[tag];
   AVLTree* sub_tree = AVLTree_get(top_tree, (uint64_t)arg1);
   if (!sub_tree) {
     sub_tree = AVLTree_new(kernel->allocator, nullptr);
@@ -252,22 +252,26 @@ REFER(const Term) SGknl_add_bin_term(const SGknl *kernel, REFER(const Term) arg1
   if (!v_term) {
     const Term * r_left = Array_virt2real(kernel->term_array, arg1);
     const Term * r_right = Array_virt2real(kernel->term_array, arg2);
-    REFER(const Term) term_type = nullptr;
+    Term term = { .tag = tag };
     switch (tag) {
       case SYMGAME_TERM_PAIR: {
-        term_type = SGknl_add_normal_type(kernel, r_left, r_right->type, SYMGAME_TYPE_DEP_PAIR);
+        term.type = SGknl_add_normal_type(kernel, arg1, r_right->type, SYMGAME_TYPE_DEP_PAIR);
+        term.value.pair = (PairTerm){.left = arg1, .right = arg2 };
         break;
       }
       case SYMGAME_TERM_COPAIR: {
-        term_type = SGknl_add_normal_type(kernel, r_left->type, r_right->type, SYMGAME_TYPE_COPRODUCT);
+        term.type = SGknl_add_normal_type(kernel, r_left->type, r_right->type, SYMGAME_TYPE_COPRODUCT);
+        term.value.copair = (CopairTerm){.term = arg1, .type = arg2 };
         break;
       }
       case SYMGAME_TERM_LAMBDA: {
-        term_type = SGknl_add_normal_type(kernel, r_left, r_right->type, SYMGAME_TYPE_DEP_FUNC);
+        term.type = SGknl_add_normal_type(kernel, r_left->type, r_right->type, SYMGAME_TYPE_TYPE_APPLY);
+        term.value.func = (LambdaTerm){.param = arg1, .body = arg2 };
         break;
       }
       case SYMGAME_TERM_APPLY: {
-        // TODO
+        term.type = SGknl_add_normal_type(kernel, arg2, r_left->type, SYMGAME_TYPE_DEP_FUNC);
+        term.value.appl = (ApplyTerm){.func = arg1, .arg = arg2 };
         break;
       }
       case SYMGAME_TERM_DEPAIR: {
@@ -278,21 +282,12 @@ REFER(const Term) SGknl_add_bin_term(const SGknl *kernel, REFER(const Term) arg1
         // TODO
         break;
       }
-      case SYMGAME_TERM_CONDITION: {
-        // TODO
-        break;
-      }
       case SYMGAME_TERM_BRANCH: {
         // TODO
         break;
       }
       default: { return nullptr; }
     }
-
-    const Term term = {
-      .value.pair = {.left = arg1, .right = arg2 },
-      .type = term_type, .tag = tag
-    };
     Array_append(kernel->term_array, &term, 1);
     v_term = Array_last_virt(kernel->term_array);
     AVLTree_set(sub_tree, (uint64_t)arg2, (void *)v_term);
@@ -338,8 +333,9 @@ REFER(const Term) SGknl_subst(const SGknl *kernel, REFER(const Term) const term,
           return SGknl_add_normal_type(kernel, left, right, SYMGAME_TYPE_COPRODUCT);
         }
         case SYMGAME_TYPE_PATH: {
-          REFER(const Term) left = record->path.left;
-          REFER(const Term) right = record->path.right;
+          const PairTerm *pair = Array_virt2real(kernel->path_pair_array, record->path.pair);
+          REFER(const Term) left = pair->left;
+          REFER(const Term) right = pair->right;
           REFER(const Term) habitat = record->path.habitat;
           left = SGknl_subst(kernel, left, index, sub_term);
           right = SGknl_subst(kernel, right, index, sub_term);
@@ -357,8 +353,8 @@ REFER(const Term) SGknl_subst(const SGknl *kernel, REFER(const Term) const term,
       }
     }
     case SYMGAME_TERM_LAMBDA: {
-      REFER(const Term) param = r_term->value.lamb.param;
-      REFER(const Term) body = r_term->value.lamb.body;
+      REFER(const Term) param = r_term->value.func.param;
+      REFER(const Term) body = r_term->value.func.body;
       param = SGknl_subst(kernel, param, index, sub_term);
       body = SGknl_subst(kernel, body, index, sub_term);
       return SGknl_add_bin_term(kernel, param, body, SYMGAME_TERM_LAMBDA);
@@ -378,11 +374,11 @@ REFER(const Term) SGknl_subst(const SGknl *kernel, REFER(const Term) const term,
       return SGknl_add_bin_term(kernel, left, right, SYMGAME_TERM_PAIR);
     }
     case SYMGAME_TERM_COPAIR: {
-      REFER(const Term) left = r_term->value.copair.left;
-      REFER(const Term) right = r_term->value.copair.right;
-      left = SGknl_subst(kernel, left, index, sub_term);
-      right = SGknl_subst(kernel, right, index, sub_term);
-      return SGknl_add_bin_term(kernel, left, right, SYMGAME_TERM_COPAIR);
+      REFER(const Term) co_term = r_term->value.copair.term;
+      REFER(const Term) type = r_term->value.copair.type;
+      co_term = SGknl_subst(kernel, co_term, index, sub_term);
+      type = SGknl_subst(kernel, type, index, sub_term);
+      return SGknl_add_bin_term(kernel, co_term, type, SYMGAME_TERM_COPAIR);
     }
     case SYMGAME_TERM_DEPAIR: {
       REFER(const Term) pair = r_term->value.depair.pair;
@@ -392,18 +388,11 @@ REFER(const Term) SGknl_subst(const SGknl *kernel, REFER(const Term) const term,
       return SGknl_add_bin_term(kernel, pair, member, SYMGAME_TERM_DEPAIR);
     }
     case SYMGAME_TERM_DECOPAIR: {
-      REFER(const Term) condition = r_term->value.decopair.condition;
+      REFER(const Term) scrutinee = r_term->value.decopair.scrutinee;
       REFER(const Term) branch = r_term->value.decopair.branch;
-      condition = SGknl_subst(kernel, condition, index, sub_term);
+      scrutinee = SGknl_subst(kernel, scrutinee, index, sub_term);
       branch = SGknl_subst(kernel, branch, index, sub_term);
-      return SGknl_add_bin_term(kernel, condition, branch, SYMGAME_TERM_DECOPAIR);
-    }
-    case SYMGAME_TERM_CONDITION: {
-      REFER(const Term) pattern = r_term->value.cond.scrutinee;
-      REFER(const Term) type = r_term->value.cond.type;
-      pattern = SGknl_subst(kernel, pattern, index, sub_term);
-      type = SGknl_subst(kernel, type, index, sub_term);
-      return SGknl_add_bin_term(kernel, pattern, type, SYMGAME_TERM_CONDITION);
+      return SGknl_add_bin_term(kernel, scrutinee, branch, SYMGAME_TERM_DECOPAIR);
     }
     case SYMGAME_TERM_BRANCH: {
       REFER(const Term) left = r_term->value.branch.left;
@@ -432,8 +421,8 @@ REFER(const Term) SGknl_whnf(const SGknl *kernel, REFER(const Term) term) {
         REFER(const Term) arg = r_term->value.appl.arg;
         const Term *r_func = Array_virt2real(kernel->term_array, func);
         if (r_func->tag == SYMGAME_TERM_LAMBDA) {
-          REFER(const Term) body = r_func->value.lamb.body;
-          REFER(const Term) param = r_func->value.lamb.param;
+          REFER(const Term) body = r_func->value.func.body;
+          REFER(const Term) param = r_func->value.func.param;
           const uint64_t index = param->value.var.index;
           term = SGknl_subst(kernel, body, index, arg);
           continue;
@@ -457,10 +446,8 @@ REFER(const Term) SGknl_whnf(const SGknl *kernel, REFER(const Term) term) {
         return term;
       }
       case SYMGAME_TERM_DECOPAIR: {
-        REFER(const Term) condition = r_term->value.decopair.condition;
+        REFER(const Term) scrutinee = r_term->value.decopair.scrutinee;
         REFER(const Term) branch = r_term->value.decopair.branch;
-        const Term *r_cond = Array_virt2real(kernel->term_array, condition);
-        REFER(const Term) scrutinee = r_cond->value.cond.scrutinee;
         const Term *r_scru = Array_virt2real(kernel->term_array, scrutinee);
         if (r_scru->tag == SYMGAME_TERM_COPAIR) {
           REFER(const Term) scru_type = r_scru->type;
@@ -478,7 +465,6 @@ REFER(const Term) SGknl_whnf(const SGknl *kernel, REFER(const Term) term) {
         }
         return term;
       }
-      case SYMGAME_TERM_CONDITION: { return term; }
       case SYMGAME_TERM_BRANCH: { return term; }
       default: { return nullptr; }
     }

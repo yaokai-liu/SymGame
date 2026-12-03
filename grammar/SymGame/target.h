@@ -30,19 +30,22 @@
 #include "token.h"
 #include "term.h"
 
-typedef struct CopairDecompose CopairDecompose;
-typedef const Term Argument;
 typedef struct Sentence Sentence;
-typedef struct ReflTerm ReflTerm;
-typedef struct TermApplication TermApplication;
-typedef struct LambdaFunction LambdaFunction;
-typedef struct TermBody TermBody;
-typedef struct PairDecompose PairDecompose;
-typedef struct TermAtom TermAtom;
-typedef struct PathApplication PathApplication;
-typedef struct CopairCompose CopairCompose, PairCompose;
-typedef struct TypeIntro TypeIntro;
 typedef struct Declaration Declaration, Parameter, Definition;
+
+typedef const Term Argument;
+typedef const Term ReflTerm;
+typedef const Term TermApplication;
+typedef const Term LambdaFunction;
+typedef const Term TermBody;
+typedef const Term TermAtom;
+typedef const Term PathApplication;
+typedef const Term TermIntro;
+typedef const Term PairCompose;
+typedef const Term CopairCompose;
+typedef const Term PairDecompose;
+typedef const Term CopairDecompose;
+
 typedef const Term Type;
 typedef Type PathType;
 typedef Type ProductType;
@@ -51,56 +54,12 @@ typedef Type DependentPairType;
 typedef Type DependentFunctionType;
 typedef Type CoproductType;
 typedef Type FunctionType;
-typedef Type TermIntro;
 typedef Type TypeAtom;
-
-typedef struct CopairDecompose {
-  Term *term;
-  Type *type;
-  Term *res_if;
-  Term *res_else;
-} CopairDecompose;
+typedef Type TypeIntro;
 
 typedef struct Sentence {
 
 } Sentence;
-
-typedef struct ReflTerm {
-
-} ReflTerm;
-
-typedef struct TermApplication {
-
-} TermApplication;
-
-typedef struct LambdaFunction {
-
-} LambdaFunction;
-
-typedef struct TermBody {
-
-} TermBody;
-
-typedef struct PairDecompose {
-
-} PairDecompose;
-
-typedef struct TermAtom {
-
-} TermAtom;
-
-typedef struct PathApplication {
-
-} PathApplication;
-
-typedef struct CopairCompose {
-  REFER(const Term)       first;
-  REFER(const Term)       second;
-} CopairCompose, PairCompose;
-
-typedef struct TypeIntro {
-
-} TypeIntro;
 
 typedef struct Declaration {
   REFER(const Identifier) ident;

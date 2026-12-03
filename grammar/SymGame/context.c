@@ -36,6 +36,7 @@ SymGameContext *SymGameContext_new(const Allocator *allocator) {
   context->ident_array = Array_new(sizeof(char), SYMGAME_CTR_IDENT_ARRAY, allocator);
   context->type_tree = AVLTree_new(allocator, nullptr);
   context->var_tree = AVLTree_new(allocator, nullptr);
+  context->kernel = SGknl_new(allocator);
   return context;
 }
 
