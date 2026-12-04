@@ -1,0 +1,3 @@
+#include bool
+#check { True : + Nat } with <Bool + Nat>;
+#check { True : Nat + } with <Nat + Bool>;

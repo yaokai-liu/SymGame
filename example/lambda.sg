@@ -1,2 +1,3 @@
-$(x : Unit) { succ(x) }
-$(x : Unit) $(y : Bool) { (y) ? succ(x) : 0 }
+lambda (x : Unit) lambda(y : Bool) {
+  (y) ? (lambda(x : Unit){ 1 })(x) : 0
+}

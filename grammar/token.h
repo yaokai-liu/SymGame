@@ -27,9 +27,9 @@
 
 #ifndef SYMGAME_TOKEN_H
 #define SYMGAME_TOKEN_H
-
-#include <allocator.h>
 #include <stdint.h>
+#include <allocator.h>
+#include "generated/tokens.gen.h"
 
 /// location of a Token in a file
 typedef struct Location {
@@ -49,7 +49,7 @@ typedef struct Token {
   /// length of the token (size in bytes)
   uint32_t length;
   /// Token Type
-  uint32_t type;
+  SymGame_token_enum type;
   /// value of the token
   void *value;
 } Token;

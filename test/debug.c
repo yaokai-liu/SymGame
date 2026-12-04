@@ -25,8 +25,9 @@
  * Copyright (c) 2026 Yaokai Liu. All rights reserved.
  **/
 
-#include "tokenizer.h"
 #include <stdio.h>
+#include "tokenizer.h"
+#include "SymGame/parse.h"
 #include "generated/tokens.gen.h"
 
 int main() {
@@ -38,10 +39,10 @@ int main() {
   const size_t length = ftell(file);
   fseek(file, 0, SEEK_SET);
   fread(buffer, sizeof(char), length, file);
+  ErrInfo errinfo = {};
   SymGameContext *context = SymGameContext_new(&STDAllocator);
   Tokenizer *tokenizer = Tokenizer_new(buffer, context, &STDAllocator);
   Token token = {};
-  ErrInfo errinfo = {};
   do {
     Tokenizer_next(tokenizer, &token, &errinfo, &STDAllocator);
     if (token.type != SymGame_TOKEN_BAD_TOKEN) {
@@ -51,5 +52,10 @@ int main() {
       return -1;
     }
   } while (token.type != SymGame_TOKEN_TERMINATOR);
+  // Sentence *sentence = parse(tokenizer, context, &errinfo, &STDAllocator);
+  // if (!sentence) {
+  //   printf("parse failed");
+  //   return -1;
+  // }
   return 0;
 }

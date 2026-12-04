@@ -61,6 +61,7 @@ static uint32_t strcmp_o(const char *const str1, const char * const str2);
 static uint32_t tokenize_number(const char * input, Token *  result, const Allocator * allocator);
 static uint32_t tokenize_identifier(const char * input, Token *  result, const Allocator * allocator);
 static uint32_t try_tokenize_universe(const char *input, Token *result, const Allocator *allocator);
+static uint32_t try_tokenize_poly_universe(const char *input, Token *result, const Allocator *allocator);
 static uint32_t try_pass_comment(const char *input, uint32_t *lineno, uint32_t *column);
 
 #define fn_fall_through(len)                                                 \
@@ -129,6 +130,19 @@ inline uint32_t try_tokenize_universe(const char * const input, Token * const re
   return result->length;
 }
 
+inline uint32_t try_tokenize_poly_universe(const char * const input, Token * const result, const Allocator * const allocator) {
+  const char *pText = input;
+  uint32_t len = strcmp_o(input, "PolyUniverse");
+  if (len != lenof("PolyUniverse")) { fn_fall_through(0); }
+  pText += len;
+  len = tokenize_number(pText, result, allocator);
+  pText += len;
+  result->type = SymGame_TOKEN_UNIVERSE;
+  result->value = (void *)-(int64_t)result->value;
+  result->length = pText - input;
+  return result->length;
+}
+
 uint32_t single_tokenize(const char * const input, Token * const result, const Allocator * const allocator) {
   if (!*input) {
     result->type = SymGame_TOKEN_TERMINATOR;
@@ -137,6 +151,7 @@ uint32_t single_tokenize(const char * const input, Token * const result, const A
     return 0;
   }
   switch (*input) {
+    case 'P': { return try_tokenize_poly_universe(input, result, allocator); }
     case 'U': { return try_tokenize_universe(input, result, allocator); }
     default: {}
   }

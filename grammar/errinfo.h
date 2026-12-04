@@ -35,6 +35,7 @@ typedef struct ErrInfo {
   uint32_t code;
   uint32_t state;
   uint32_t token;
+  uint32_t info;
 } ErrInfo;
 
 #endif //SYMGAME_ERROR_H

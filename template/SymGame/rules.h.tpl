@@ -8,9 +8,9 @@ ${license}
 
 typedef void *fn_${prefix}_reduce(Token argv[], SymGameContext *, ErrInfo *, const Allocator *);
 
-enum ${PREFIX}_PRODUCT_RULE_ENUM {
+typedef enum ${PREFIX}_PRODUCT_RULE_ENUM {
   ${enum_reduces}
-};
+} ${Prefix}_rule_enum;
 
 extern fn_${prefix}_reduce * const ${PREFIX}_PRODUCTS[];
 

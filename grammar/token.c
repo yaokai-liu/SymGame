@@ -32,6 +32,7 @@ void releaseToken(Token *token, const Allocator *) {
     case SymGame_TOKEN_IDENTIFIER: {
 
     }
+    default: ;
   }
 
 }

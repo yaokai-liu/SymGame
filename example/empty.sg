@@ -1,0 +1,6 @@
+
+typedef Empty : prod (A : PolyUniverse) -> A;
+
+define (absurd : prod (A : PolyUniverse) -> Empty -> A) {
+  lambda (A : Universe0) lambda (e : Empty) { e(A) }
+}

@@ -12,7 +12,7 @@ struct state {
   const uint16_t n_tokens;
 };
 struct unit {
-  uint8_t type;
+  ${Prefix}_token_enum type;
   uint8_t offset;
 };
 

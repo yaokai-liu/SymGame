@@ -35,18 +35,29 @@
 
 #define MAX_ARGC       16
 
+Sentence *failed_to_get_next_state(Stack *state_stack, Stack *token_stack,
+                                 Token *token, const Allocator *allocator);
+Sentence *failed_to_produce(Stack *state_stack, Stack *token_stack,
+                          Token *, uint32_t, const Allocator *allocator);
+Sentence *clean_parse_stack(Stack *state_stack, Stack *token_stack, const Allocator *allocator);
+
 Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo, const Allocator *allocator) {
-  Token token = {};
+  Token token = {}, result = {};
   Token args[MAX_ARGC] = {};
+  SymGame_state_enum state = SymGame_state_;
   Stack *state_stack = Stack_new(allocator);
   Stack *token_stack = Stack_new(allocator);
-  uint32_t state = SymGame_state_;
   Stack_push(state_stack, &state, sizeof(int32_t));
   uint32_t status = Tokenizer_next(tokenizer, &token, errInfo, allocator);
   if (status != SYMGAME_SUCCESS) { return nullptr; }
   while (true) {
     const struct grammar_action *act = getParseAction(state, token.type);
     if (!act) {
+      errInfo->code = SYMGAME_ERROR_UNEXPECTED_TOKEN;
+      errInfo->start = token.start;
+      errInfo->end = token.end;
+      errInfo->token = token.type;
+      errInfo->info = state;
       return clean_parse_stack(state_stack, token_stack, allocator);
     }
     if (act->action == SymGame_action_stack) {
@@ -63,27 +74,31 @@ Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo,
       Stack_pop(state_stack, nullptr, act->count * sizeof(uint32_t));
       Stack_top(state_stack, (uint32_t *) &state, sizeof(uint32_t));
       fn_symgame_reduce *func = SYMGAME_PRODUCTS[act->offset];
-      token.type = act->type;
-      token.start.offset = args[0].start.offset;
-      token.start.lineno = args[0].start.lineno;
-      token.start.column = args[0].start.column;
-      token.end.offset = args[act->count - 1].end.offset;
-      token.end.lineno = args[act->count - 1].end.lineno;
-      token.end.column = args[act->count - 1].end.column;
-      token.length = token.end.offset - token.start.offset;
-      token.value = func(args, context, errInfo, allocator);
-      if (!token.value) {
-        errInfo->state = state;
+      result.type = act->type;
+      result.start.offset = args[0].start.offset;
+      result.start.lineno = args[0].start.lineno;
+      result.start.column = args[0].start.column;
+      result.end.offset = args[act->count - 1].end.offset;
+      result.end.lineno = args[act->count - 1].end.lineno;
+      result.end.column = args[act->count - 1].end.column;
+      result.length = result.end.offset - result.start.offset;
+      result.value = func(args, context, errInfo, allocator);
+      if (!result.value) {
         return failed_to_produce(state_stack, token_stack, args, act->count, allocator);
       }
       state = parseJumpState(state, act->type);
       if (state == SymGame_BAD_STATE) {
+        errInfo->code = SYMGAME_ERROR_UNEXPECTED_TOKEN;
+        errInfo->start = result.start;
+        errInfo->end = result.end;
+        errInfo->token = result.type;
+        errInfo->info = state;
         return failed_to_get_next_state(state_stack, token_stack, &token, allocator);
       }
-      Stack_push(token_stack, &token, sizeof(Token));
+      Stack_push(token_stack, &result, sizeof(Token));
       Stack_push(state_stack, &state, sizeof(uint32_t));
-      SymGameContext_state_action(context, state, &token, allocator);
       if (act->offset == SymGame_RULE_Sentence_EXT) { break; }
+      SymGameContext_state_action(context, state, &token, allocator);
     } else {
       // never be touched
     }
@@ -92,9 +107,9 @@ Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo,
   Stack_clear(state_stack);
   allocator->free(token_stack);
   allocator->free(state_stack);
-  return token.value;
+  if (errInfo->code != SYMGAME_SUCCESS) { return nullptr; }
+  return result.value;
 }
-
 
 Sentence *failed_to_get_next_state(
     Stack *state_stack, Stack *token_stack, Token *token, const Allocator *allocator
@@ -109,7 +124,9 @@ Sentence *failed_to_get_next_state(
 Sentence *failed_to_produce(
     Stack *state_stack, Stack *token_stack, Token args[], uint32_t argc, const Allocator *allocator
 ) {
-  for (uint32_t i = 0; i < argc; i++) { releaseToken(&args[i], allocator); }
+  for (uint32_t i = 0; i < argc; i++) {
+    releaseToken(&args[i], allocator);
+  }
   return clean_parse_stack(state_stack, token_stack, allocator);
 }
 

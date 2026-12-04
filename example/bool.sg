@@ -1,0 +1,10 @@
+#include unit
+
+typedef Bool : <Unit + Unit>;
+
+define (True : Bool) {
+  { star : + Unit }
+}
+define (False : Bool) {
+  { star : Unit + }
+}
