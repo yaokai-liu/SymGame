@@ -17,7 +17,7 @@ add_compile_options(
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake-modules/GenerateGrammar.cmake)
 generate_grammar(GRAMMARS
-    "SymGame.xnf:Sentence:$,Sentence"
+    "SymGame.xnf:Sentences:$"
 )
 find_package(extstd REQUIRED)
 include_directories(${extstd_INCLUDE_DIRS})

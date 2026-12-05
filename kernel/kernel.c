@@ -94,8 +94,28 @@ SGknl *SGknl_new(const Allocator *allocator) {
   return kernel;
 }
 
-inline bool SGknl_check_universe(const SGknl *, REFER(const Term) type) {
-  return is_universe(type);
+inline bool SGknl_is_type(const SGknl *kernel, REFER(const Term) term) {
+  if (is_universe(term)) { return true; }
+  const Term *r_term = Array_virt2real(kernel->term_array, term);
+  REFER(const Term) type = r_term->type;
+  if (is_universe(type)) { return true; }
+  const Term *r_type = Array_virt2real(kernel->term_array, term);
+  if (r_type->tag != SYMGAME_TERM_TYPE) { return false; }
+  const TypeTerm *real_type = &r_term->value.type;
+  switch (real_type->kind) {
+    case SYMGAME_TYPE_DEP_FUNC: {
+      const TypeRecord *record = Array_virt2real(kernel->type_record_array, real_type->record);
+      const FuncTypeTerm *func_type = &record->func;
+      return SGknl_is_type(kernel, func_type->result);
+    }
+    case SYMGAME_TYPE_TYPE_VAR: {
+      // TODO
+    }
+    case SYMGAME_TYPE_TYPE_APPLY: {
+      // TODO
+    }
+    default: { return false; }
+  }
 }
 
 inline bool SGknl_check_type(const SGknl *kernel, REFER(const Term) term) {
@@ -119,7 +139,7 @@ static size_t SGknl_get_term_level(const SGknl *kernel, REFER(const Term) term) 
 }
 
 REFER(const Term) SGknl_construct_type_var(const SGknl *kernel, REFER(const Term) var) {
-  AVLTree *top_tree = kernel->type_trees[SYMGAME_TYPE_TYPE_VAR];
+  AVLTree *top_tree = kernel->type_trees[SYMGAME_TYPE_TYPE_VAR - SYMGAME_TYPE_UNIT];
   REFER(const Term) v_type_term = AVLTree_get(top_tree, (uint64_t)var);
   if (!v_type_term) {
     const size_t term_lvl  = SGknl_get_term_level(kernel, var);
@@ -139,7 +159,7 @@ REFER(const Term) SGknl_construct_type_var(const SGknl *kernel, REFER(const Term
 
 REFER(const Term) SGknl_construct_normal_type(const SGknl *kernel, REFER(const Term) arg1, REFER(const Term) arg2, const uint32_t kind) {
   if (kind < SYMGAME_TYPE_DEP_FUNC || kind > SYMGAME_TYPE_COPRODUCT) { return nullptr; }
-  AVLTree *top_tree = kernel->type_trees[kind - SYMGAME_TYPE_DEP_FUNC];
+  AVLTree *top_tree = kernel->type_trees[kind - SYMGAME_TYPE_UNIT];
   AVLTree* sub_tree = AVLTree_get(top_tree, (uint64_t)arg1);
   if (!sub_tree) {
     sub_tree = AVLTree_new(kernel->allocator, nullptr);
@@ -172,7 +192,7 @@ REFER(const Term) SGknl_construct_normal_type(const SGknl *kernel, REFER(const T
 }
 
 REFER(const Term) SGknl_construct_path_type(const SGknl *kernel, REFER(const Term) left, REFER(const Term) right, REFER(const Term) habitat) {
-  AVLTree *top_tree = kernel->type_trees[SYMGAME_TYPE_PATH];
+  AVLTree *top_tree = kernel->type_trees[SYMGAME_TYPE_PATH - SYMGAME_TYPE_UNIT];
   AVLTree* mid_tree = AVLTree_get(top_tree, (uint64_t)habitat);
   if (!mid_tree) {
     mid_tree = AVLTree_new(kernel->allocator, nullptr);
@@ -208,7 +228,7 @@ REFER(const Term) SGknl_add_single_term(const SGknl *kernel, uint64_t index, uin
     return universe_term(level);
   }
   if (tag == SYMGAME_TERM_CONST) {
-    AVLTree *top_tree = kernel->term_trees[SYMGAME_TERM_VARIABLE];
+    AVLTree *top_tree = kernel->term_trees[SYMGAME_TERM_VARIABLE - SYMGAME_TERM_TYPE];
     AVLTree* sub_tree = AVLTree_get(top_tree, level);
     if (!sub_tree) {
       sub_tree = AVLTree_new(kernel->allocator, nullptr);
@@ -221,7 +241,7 @@ REFER(const Term) SGknl_add_single_term(const SGknl *kernel, uint64_t index, uin
 }
 
 REFER(const Term) SGknl_add_var_term(const SGknl *kernel, const uint64_t index, REFER(const Term) type) {
-  AVLTree *top_tree = kernel->term_trees[SYMGAME_TERM_VARIABLE];
+  AVLTree *top_tree = kernel->term_trees[SYMGAME_TERM_VARIABLE - SYMGAME_TERM_TYPE];
   REFER(const Term) v_term = AVLTree_get(top_tree, index);
   if (!v_term) {
     const Term term = {

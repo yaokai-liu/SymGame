@@ -44,8 +44,10 @@ typedef struct SymGameContext {
   Array * ident_array;
   AVLTree * type_tree;
   AVLTree * var_tree;
-  size_t  var_count;
   SGknl *kernel;
+  Stack  * index_stack;
+  size_t  var_index;
+  REFER(const Identifier) name_space;
 } SymGameContext, SGCtx;
 
 SymGameContext *SymGameContext_new(const Allocator *allocator);
@@ -54,9 +56,14 @@ void SymGameContext_state_action(SymGameContext *context, uint32_t state, Token 
 
 REFER(const Term) SymGameContext_add_type_var(SymGameContext *context, const char *name, size_t length,
                                               uint64_t level, const Allocator *);
-REFER(const Term) SymGameContext_add_var(SymGameContext *context, const char *name, size_t length,
-                                         REFER(const Term) type, const Allocator *);
+REFER(const Term) SymGameContext_add_var_by_name(SymGameContext *context, const char *name, size_t length,
+                                                 REFER(const Term) type, const Allocator *);
+REFER(const Term) SymGameContext_add_var_by_ident(SymGameContext *context, REFER(const Identifier) ident,
+                                                  REFER(const Term) type, const Allocator *);
 REFER(const Term) SymGameContext_get_type_var(const SymGameContext *context, const REFER(Identifier) v_ident);
+REFER(const Term) SymGameContext_get_nontype_var(const SymGameContext *context, const REFER(Identifier) v_ident);
 REFER(const Term) SymGameContext_get_var(const SymGameContext *context, const REFER(Identifier) v_ident);
+REFER(const Term) SymGameContext_get_ident_info(const SymGameContext *context, const REFER(Identifier) v_ident, SymGame_token_enum *type);
+void SymGameContext_unbind_var(const SymGameContext *context, const REFER(Identifier) v_ident);
 
 #endif //SYMGAME_CONTEXT_H

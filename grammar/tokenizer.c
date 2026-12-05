@@ -69,20 +69,40 @@ static const Terminal CONST_KEYWORDS[] = {
   terminal_val("#check", CHECK, nullptr),
   terminal_val("#include", INCLUDE, nullptr),
 
+  terminal_val("inr", INR, nullptr),
+  terminal_val("inl", INL, nullptr),
+  terminal_val("sum", SUM, nullptr),
+  terminal_val("refl", REFL, nullptr),
+  terminal_val("prod", PROD, nullptr),
+  terminal_val("exists", SUM, nullptr),
+  terminal_val("forall", PROD, nullptr),
+  terminal_val("lambda", LAMBDA, nullptr),
+
+  terminal_val("by", BY, nullptr),
+  terminal_val("auto", AUTO, nullptr),
+  terminal_val("case", CASE, nullptr),
+  terminal_val("from", FROM, nullptr),
+  terminal_val("with", WITH, nullptr),
+  terminal_val("exact", EXACT, nullptr),
+  terminal_val("match", MATCH, nullptr),
+  terminal_val("means", MEANS, nullptr),
+  terminal_val("intro", INTRO, nullptr),
+  terminal_val("axiom", AXIOM, nullptr),
   terminal_val("define", DEFINE, nullptr),
   terminal_val("typedef", TYPEDEF, nullptr),
-
-  terminal_val("sum", SUM, nullptr),
-  terminal_val("prod", PROD, nullptr),
-  terminal_val("lambda", LAMBDA, nullptr),
+  terminal_val("theorem", THEOREM, nullptr),
+  terminal_val("conflict", CONFLICT, nullptr),
+  terminal_val("inductor", INDUCTOR, nullptr),
+  terminal_val("recursor", RECURSOR, nullptr),
+  terminal_val("inductive", INDUCTIVE, nullptr),
+  terminal_val("namespace", NAMESPACE, nullptr),
 };
 static const Terminal CONST_SYMBOLS[] = {
   terminal_val("@", AT, nullptr),
-  terminal_val("+", OR, nullptr),
+  terminal_val("+", PLUS, nullptr),
   terminal_val(".", DOT, nullptr),
   terminal_val("!", NOT, nullptr),
-  terminal_val("*", AND, nullptr),
-  terminal_val("&", REFL, nullptr),
+  terminal_val("*", TIMES, nullptr),
   terminal_val("~", TILDE, nullptr),
   terminal_val(",", COMMA, nullptr),
   terminal_val(":", COLON, nullptr),
@@ -103,9 +123,14 @@ static const Terminal CONST_SYMBOLS[] = {
   terminal_val("]", RIGHT_SQUARE_BRACKET, nullptr),
 };
 static const Terminal BUILTIN_TYPES[] = {
+  terminal_val("Unit", TYPE, nullptr),
+  terminal_val("Bool", TYPE, nullptr),
   // terminal_val("Interval", INTERVAL, nullptr),
 };
 static const Terminal BUILTIN_VARIABLES[] = {
+  terminal_val("one", VAL_LITERAL, "Unit"),
+  terminal_val("true", VAL_LITERAL, "Bool"),
+  terminal_val("false", VAL_LITERAL, "Bool"),
   // terminal_val("Inter1", INTERVAL_1, "Interval"),
   // terminal_val("Inter0", INTERVAL_0, "Interval"),
 };
@@ -161,7 +186,7 @@ Tokenizer *Tokenizer_new(const char *src, SymGameContext *context, const Allocat
     const Terminal *token = &BUILTIN_VARIABLES[i];
     REFER(const Identifier) v_type_var = CharTrie_get(context->ident_trie, token->value, 0);
     REFER(const Term) type = SymGameContext_get_type_var(context, v_type_var);
-    REFER(const Term) v_term = SymGameContext_add_var(context, token->pattern, token->length, type, allocator);
+    REFER(const Term) v_term = SymGameContext_add_var_by_name(context, token->pattern, token->length, type, allocator);
     Terminal terminal = {};
     allocator->memcpy(&terminal, token, sizeof(Terminal));
     terminal.value = (void *)v_term;
@@ -225,7 +250,7 @@ uint32_t Tokenizer_next(Tokenizer *tokenizer, Token *token, ErrInfo *errInfo,
     return SYMGAME_SUCCESS;
   }
 __tokenize_non_fixed_length_terminal:
-    length = single_tokenize(pText, token, allocator);
+  length = single_tokenize(pText, token, allocator);
   if (token->type == SymGame_TOKEN_BAD_TOKEN) {
     errInfo->start.lineno = tokenizer->lineno;
     errInfo->start.column = tokenizer->column;
@@ -233,6 +258,9 @@ __tokenize_non_fixed_length_terminal:
     errInfo->end = errInfo->start;
     errInfo->code = SYMGAME_ERROR_UNRECOGNIZED_SYMBOL;
     return errInfo->code;
+  }
+  if (token->type == SymGame_TOKEN_UNIVERSE) {
+    token->value = (void *)universe_term((uint64_t)token->value);
   }
   if (token->type == SymGame_TOKEN_IDENTIFIER) {
     REFER(Identifier) v_ident = CharTrie_get(CONTEXT->ident_trie, token->value, token->length);
@@ -244,8 +272,14 @@ __tokenize_non_fixed_length_terminal:
       Array_append(CONTEXT->ident_array, &ident, 1);
       v_ident = Array_last_virt(CONTEXT->ident_array);
       CharTrie_set(CONTEXT->ident_trie, token->value, v_ident, token->length);
+      token->value = v_ident;
+    } else {
+      token->value = (void *)SymGameContext_get_ident_info(CONTEXT, v_ident, &token->type);
+      if (!token->value) {
+        token->type = SymGame_TOKEN_IDENTIFIER;
+        token->value = v_ident;
+      }
     }
-    token->value = v_ident;
   }
   tokenizer->offset += length;
   tokenizer->column += length;

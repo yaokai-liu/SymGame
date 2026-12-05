@@ -1,5 +1,5 @@
 
-typedef Unit : prod (A : PolyUniverse) -> A -> A;
+typedef Unit : prod (A : PolyUniverse) A -> A;
 
 define (star : Unit) {
   lambda (A : PolyUniverse) lambda (x : A) { x }

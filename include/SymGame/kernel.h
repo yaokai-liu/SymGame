@@ -42,7 +42,7 @@ typedef struct SymGameKernel SymGameKernel, SGknl;
 
 SGknl *SGknl_new(const Allocator *allocator);
 bool SGknl_check_type(const SGknl *kernel, REFER(const Term) term);
-bool SGknl_check_universe(const SGknl *kernel, REFER(const Term) type);
+bool SGknl_is_type(const SGknl *kernel, REFER(const Term) term);
 REFER(const Term) SGknl_get_term_type(const SGknl *kernel, REFER(const Term) term);
 REFER(const Term) SGknl_construct_type_var(const SGknl *kernel, REFER(const Term) var);
 REFER(const Term) SGknl_construct_normal_type(const SGknl *kernel, REFER(const Term) arg1, REFER(const Term) arg2,  uint32_t kind);

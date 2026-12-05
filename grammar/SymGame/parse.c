@@ -32,7 +32,7 @@
 #include "generated/SymGame/rules.gen.h"
 #include "tokenizer.h"
 #include "SymGame/enum.h"
-
+#include <stdio.h>
 #define MAX_ARGC       16
 
 Sentence *failed_to_get_next_state(Stack *state_stack, Stack *token_stack,
@@ -57,7 +57,7 @@ Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo,
       errInfo->start = token.start;
       errInfo->end = token.end;
       errInfo->token = token.type;
-      errInfo->info = state;
+      errInfo->state = state;
       return clean_parse_stack(state_stack, token_stack, allocator);
     }
     if (act->action == SymGame_action_stack) {
@@ -83,21 +83,22 @@ Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo,
       result.end.column = args[act->count - 1].end.column;
       result.length = result.end.offset - result.start.offset;
       result.value = func(args, context, errInfo, allocator);
-      if (!result.value) {
-        return failed_to_produce(state_stack, token_stack, args, act->count, allocator);
-      }
+      // if (!result.value) {
+      //   return failed_to_produce(state_stack, token_stack, args, act->count, allocator);
+      // }
+      if (result.type != SymGame_TOKEN_Sentences){ printf("%s\n", SYMGAME_TOKEN_NAMES[result.type]); }
       state = parseJumpState(state, act->type);
       if (state == SymGame_BAD_STATE) {
         errInfo->code = SYMGAME_ERROR_UNEXPECTED_TOKEN;
         errInfo->start = result.start;
         errInfo->end = result.end;
         errInfo->token = result.type;
-        errInfo->info = state;
+        errInfo->state = state;
         return failed_to_get_next_state(state_stack, token_stack, &token, allocator);
       }
       Stack_push(token_stack, &result, sizeof(Token));
       Stack_push(state_stack, &state, sizeof(uint32_t));
-      if (act->offset == SymGame_RULE_Sentence_EXT) { break; }
+      if (act->offset == SymGame_RULE_Sentences_EXT) { break; }
       SymGameContext_state_action(context, state, &token, allocator);
     } else {
       // never be touched

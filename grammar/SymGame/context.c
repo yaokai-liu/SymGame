@@ -27,6 +27,8 @@
 
 #include "context.h"
 #include <Aldas/key_t.h>
+
+#include "generated/SymGame/action-table.gen.h"
 #include "SymGame/enum.h"
 
 SymGameContext *SymGameContext_new(const Allocator *allocator) {
@@ -37,17 +39,31 @@ SymGameContext *SymGameContext_new(const Allocator *allocator) {
   context->ident_array = Array_new(sizeof(Identifier), SYMGAME_CTR_IDENT_ARRAY, allocator);
   context->type_tree = AVLTree_new(allocator, nullptr);
   context->var_tree = AVLTree_new(allocator, nullptr);
+  context->index_stack = Stack_new(allocator);
   context->kernel = SGknl_new(allocator);
+  context->name_space = nullptr;
+  context->var_index = 0;
   return context;
 }
 
-void SymGameContext_state_action(SymGameContext *, uint32_t , Token *, const Allocator *) {
+void SymGameContext_state_action(SymGameContext *, const uint32_t state, Token *, const Allocator *) {
+  switch (state) {
+    case SymGame_state_DEFINE_Declaration_LEFT_CURLY_BRACKET_LAMBDA:
+    case SymGame_state_DEFINE_Declaration_LEFT_CURLY_BRACKET_LEFT_PARENTHESIS_LAMBDA: {
 
+    }
+    case SymGame_state_DEFINE_IDENTIFIER_COLON_PROD:
+    case SymGame_state_TYPEDEF_IDENTIFIER_COLON_PROD:
+    case SymGame_state_THEOREM_Declaration_LEFT_CURLY_BRACKET_MEANS_PROD:
+    case SymGame_state_DEFINE_Declaration_LEFT_CURLY_BRACKET_LAMBDA_LEFT_PARENTHESIS_IDENTIFIER_COLON_PROD: {
+
+    }
+  }
 }
 
 REFER(const Term) SymGameContext_add_type_var(SymGameContext *context, const char *name, const size_t length,
                                  const uint64_t level, const Allocator *) {
-  REFER(const Term) var_term = SGknl_add_var_term(context->kernel, context->var_count, universe_term(level));
+  REFER(const Term) var_term = SGknl_add_var_term(context->kernel, context->var_index, universe_term(level));
   REFER(const Term) type_var = SGknl_construct_type_var(context->kernel, var_term);
 
   REFER(Identifier) v_ident = CharTrie_get(context->ident_trie, name, length);
@@ -61,13 +77,13 @@ REFER(const Term) SymGameContext_add_type_var(SymGameContext *context, const cha
     CharTrie_set(context->ident_trie, name, v_ident, 0);
   }
   AVLTree_set(context->type_tree, (uint64_t)v_ident, (void *)type_var);
-  context->var_count += 1;
+  context->var_index += 1;
   return type_var;
 }
 
-REFER(const Term) SymGameContext_add_var(SymGameContext *context, const char *name, const size_t length,
+REFER(const Term) SymGameContext_add_var_by_name(SymGameContext *context, const char *name, const size_t length,
                                          REFER(const Term) type, const Allocator *) {
-  REFER(const Term) var_term = SGknl_add_var_term(context->kernel, context->var_count, type);
+  REFER(const Term) var_term = SGknl_add_var_term(context->kernel, context->var_index, type);
   REFER(Identifier) v_ident = CharTrie_get(context->ident_trie, name, length);
   if (!v_ident) {
     REFER(char) v_name = Array_last_virt(context->name_array) + 1;
@@ -79,15 +95,60 @@ REFER(const Term) SymGameContext_add_var(SymGameContext *context, const char *na
     CharTrie_set(context->ident_trie, name, v_ident, 0);
   }
   AVLTree_set(context->var_tree, (uint64_t)v_ident, (void *)var_term);
-  context->var_count += 1;
+  context->var_index += 1;
   return var_term;
+}
+
+REFER(const Term) SymGameContext_add_var_by_ident(SymGameContext *context, REFER(const Identifier) ident,
+                                                  REFER(const Term) type, const Allocator *) {
+  void *v_term = AVLTree_get(context->type_tree, (uint64_t) ident);
+  if (v_term) {
+    // TODO: multi-defined
+    return nullptr;
+  }
+  v_term = AVLTree_get(context->var_tree, (uint64_t)ident);
+  if (v_term) {
+    // TODO: multi-defined
+    return nullptr;
+  }
+  REFER(const Term) term = SGknl_add_var_term(context->kernel, context->var_index, type);
+  if (SGknl_is_type(context->kernel, term)) {
+    REFER(const Term) v_type_var = SGknl_construct_type_var(context->kernel, term);
+    AVLTree_set(context->type_tree, (uint64_t)ident, (void *)v_type_var);
+  } else {
+    AVLTree_set(context->var_tree, (uint64_t)ident, (void *)term);
+  }
+  context->var_index += 1;
+  return term;
 }
 
 REFER(const Term) SymGameContext_get_type_var(const SymGameContext *context, const REFER(Identifier) v_ident) {
   return AVLTree_get(context->type_tree, (uint64_t)v_ident);
 }
 
-REFER(const Term) SymGameContext_get_var(const SymGameContext *context, const REFER(Identifier) v_ident) {
+REFER(const Term) SymGameContext_get_nontype_var(const SymGameContext *context, const REFER(Identifier) v_ident) {
   return AVLTree_get(context->var_tree, (uint64_t)v_ident);
 }
+
+REFER(const Term) SymGameContext_get_var(const SymGameContext *context, const REFER(Identifier) v_ident) {
+  REFER(const Term) term = AVLTree_get(context->type_tree, (uint64_t)v_ident);
+  if (term) { return term; }
+  term =  AVLTree_get(context->var_tree, (uint64_t)v_ident);
+  return term;
+}
+
+REFER(const Term) SymGameContext_get_ident_info(const SymGameContext *context, const REFER(Identifier) v_ident, SymGame_token_enum *type) {
+  REFER(const Term) term = AVLTree_get(context->type_tree, (uint64_t)v_ident);
+  if (term) { if (type) { *type = SymGame_TOKEN_TYPE; } return term; }
+  term =  AVLTree_get(context->var_tree, (uint64_t)v_ident);
+  if (term && type) { *type = SymGame_TOKEN_VARIABLE; }
+  return term;
+}
+
+void SymGameContext_unbind_var(const SymGameContext *context, const REFER(Identifier) v_ident) {
+  REFER(const Term) term = AVLTree_get(context->type_tree, (uint64_t)v_ident);
+  if (term) { AVLTree_set(context->type_tree, (uint64_t)v_ident, nullptr); }
+  else { AVLTree_set(context->var_tree, (uint64_t)v_ident, nullptr); }
+}
+
 

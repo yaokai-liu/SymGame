@@ -1,13 +1,27 @@
 #eval
 #check
+#include
 
+inr
+inl
 sum
+refl
 prod
 lambda
 
+case
+from
+with
+match
+means
+intro
+axiom
 define
 typedef
-
+theorem
+inductor
+recursor
+inductive
 @
 +
 .
@@ -38,4 +52,14 @@ homocompa
 Universe1
 Universe0
 universe
+Type1
+Type0
+type
 12345
+
+Unit
+Bool
+one
+true
+false
+

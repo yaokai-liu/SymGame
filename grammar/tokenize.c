@@ -57,11 +57,12 @@
 #define isDecDigital(pText) (('0' <= *(pText) && *(pText) <= '9'))
 #define isHexDigital(pText) (isDecDigital(pText) || isHexLetter(pText))
 
-static uint32_t strcmp_o(const char *const str1, const char * const str2);
-static uint32_t tokenize_number(const char * input, Token *  result, const Allocator * allocator);
-static uint32_t tokenize_identifier(const char * input, Token *  result, const Allocator * allocator);
-static uint32_t try_tokenize_universe(const char *input, Token *result, const Allocator *allocator);
-static uint32_t try_tokenize_poly_universe(const char *input, Token *result, const Allocator *allocator);
+static uint32_t strcmp_o(const char *str1, const char * str2);
+static uint32_t tokenize_number(const char * input, Token *result, const Allocator * allocator);
+static uint32_t tokenize_digits(const char * input, Token *result, const Allocator * allocator);
+static uint32_t tokenize_identifier(const char * input, Token *result, const Allocator * allocator);
+static uint32_t try_tokenize_Universe(const char *input, Token *result, const Allocator *allocator);
+static uint32_t try_tokenize_Type(const char *input, Token *result, const Allocator *allocator);
 static uint32_t try_pass_comment(const char *input, uint32_t *lineno, uint32_t *column);
 
 #define fn_fall_through(len)                                                 \
@@ -83,8 +84,16 @@ inline uint32_t tokenize_number(const char * const input, Token * const result, 
     value = value * 10 + *(pText) - '0';
     pText ++;
   }
-  result->type = SymGame_TOKEN_VAL_LITERAL;
+  result->type = SymGame_TOKEN_IDENTIFIER;
   result->value = (void *)value;
+  result->length = pText - input;
+  return result->length;
+}
+inline uint32_t tokenize_digits(const char * const input, Token * const result, const Allocator * const) {
+  const char *pText = input;
+  while (isDecDigital(pText)) { pText ++; }
+  result->type = SymGame_TOKEN_IDENTIFIER;
+  result->value = (void *)input;
   result->length = pText - input;
   return result->length;
 }
@@ -113,7 +122,7 @@ inline uint32_t strcmp_o(const char *const str1, const char * const str2) {
   return i;
 }
 
-inline uint32_t try_tokenize_universe(const char * const input, Token * const result, const Allocator * const allocator) {
+inline uint32_t try_tokenize_Universe(const char * const input, Token * const result, const Allocator * const allocator) {
   const char *pText = input;
   uint32_t len = strcmp_o(input, "Universe");
   if (len != lenof("Universe")) { fn_fall_through(0); }
@@ -130,15 +139,19 @@ inline uint32_t try_tokenize_universe(const char * const input, Token * const re
   return result->length;
 }
 
-inline uint32_t try_tokenize_poly_universe(const char * const input, Token * const result, const Allocator * const allocator) {
+inline uint32_t try_tokenize_Type(const char * const input, Token * const result, const Allocator * const allocator) {
   const char *pText = input;
-  uint32_t len = strcmp_o(input, "PolyUniverse");
-  if (len != lenof("PolyUniverse")) { fn_fall_through(0); }
+  uint32_t len = strcmp_o(input, "Type");
+  if (len != lenof("Type")) { fn_fall_through(0); }
   pText += len;
   len = tokenize_number(pText, result, allocator);
+  if (!len) {
+    result->type = SymGame_TOKEN_BAD_TOKEN;
+    result->length = pText - input;
+    return 0;
+  }
   pText += len;
   result->type = SymGame_TOKEN_UNIVERSE;
-  result->value = (void *)-(int64_t)result->value;
   result->length = pText - input;
   return result->length;
 }
@@ -151,13 +164,13 @@ uint32_t single_tokenize(const char * const input, Token * const result, const A
     return 0;
   }
   switch (*input) {
-    case 'P': { return try_tokenize_poly_universe(input, result, allocator); }
-    case 'U': { return try_tokenize_universe(input, result, allocator); }
+    case 'U': { return try_tokenize_Universe(input, result, allocator); }
+    case 'T': { return try_tokenize_Type(input, result, allocator); }
     default: {}
   }
   uint32_t length;
   if (isDecDigital(input)) {
-    length = tokenize_number(input, result, allocator);
+    length = tokenize_digits(input, result, allocator);
     return length;
   }
   length = tokenize_identifier(input, result, allocator);

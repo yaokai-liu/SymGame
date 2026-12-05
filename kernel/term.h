@@ -145,6 +145,7 @@ typedef struct Term {
     VariableTerm      var;
   } value;
   REFER(const Term) type;
+  uint64_t  formid;
   uint32_t tag;
 } Term;
 

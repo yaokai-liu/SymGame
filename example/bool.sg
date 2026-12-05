@@ -2,9 +2,9 @@
 
 typedef Bool : <Unit + Unit>;
 
-define (True : Bool) {
+define (bool-true : Bool) {
   { star : + Unit }
 }
-define (False : Bool) {
+define (bool-false : Bool) {
   { star : Unit + }
 }
