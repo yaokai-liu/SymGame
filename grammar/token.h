@@ -30,6 +30,7 @@
 #include <stdint.h>
 #include <allocator.h>
 #include "generated/tokens.gen.h"
+#include "pattern.h"
 
 /// location of a Token in a file
 typedef struct Location {
@@ -41,18 +42,34 @@ typedef struct Location {
   uint32_t column;
 } Location;
 
+typedef struct Terminal {
+  SymGame_token_enum    type;
+  uint32_t              length;
+  const char *          pattern;
+  void *                value;
+  cmatch_t *            exclude;
+} Terminal;
+
 typedef struct Token {
-  /// start of the token
-  Location start;
-  /// end of the token
-  Location end;
-  /// length of the token (size in bytes)
-  uint32_t length;
-  /// Token Type
-  SymGame_token_enum type;
-  /// value of the token
-  void *value;
+  SymGame_token_enum    type;
+  uint32_t              length;
+  const char *          pattern;
+  void *                value;
+  cmatch_t *            exclude;
+  Location              start;
+  Location              end;
 } Token;
+
+static_assert(offsetof(Token, type) == offsetof(Terminal, type));
+static_assert(sizeof(((Token*)nullptr)->type) == sizeof(((Terminal*)nullptr)->type));
+static_assert(offsetof(Token, length) == offsetof(Terminal, length));
+static_assert(sizeof(((Token*)nullptr)->length) == sizeof(((Terminal*)nullptr)->length));
+static_assert(offsetof(Token, pattern) == offsetof(Terminal, pattern));
+static_assert(sizeof(((Token*)nullptr)->pattern) == sizeof(((Terminal*)nullptr)->pattern));
+static_assert(offsetof(Token, value) == offsetof(Terminal, value));
+static_assert(sizeof(((Token*)nullptr)->value) == sizeof(((Terminal*)nullptr)->value));
+static_assert(offsetof(Token, exclude) == offsetof(Terminal, exclude));
+static_assert(sizeof(((Token*)nullptr)->exclude) == sizeof(((Terminal*)nullptr)->exclude));
 
 typedef struct {
   REFER(char)   name;

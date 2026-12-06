@@ -35,7 +35,8 @@ typedef struct Sentence Sentence;
 typedef struct Namespace Namespace;
 typedef struct Declaration Declaration, Parameter, Definition, InductiveDefinition, Theorem;
 
-typedef struct Rewritten Rewritten;
+typedef struct PropRefine PropRefine;
+typedef struct PropRewritten PropRewritten;
 typedef struct TermParamApplication TermParamApplication;
 typedef Array Sentences;
 typedef Array InductiveSentences;
@@ -77,8 +78,8 @@ typedef struct Sentence {
 } Sentence;
 
 typedef struct Declaration {
-  REFER(const Identifier) ident;
-  REFER(const Type)       type;
+  REFER(const char) ident;
+  REFER(const Type) type;
 } Declaration;
 
 #endif //SYMGAME_TARGET_H

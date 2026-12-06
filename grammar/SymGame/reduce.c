@@ -73,16 +73,23 @@ CoproductType * SymGame_CoproductType_0 (Token argv[], SymGameContext *context, 
 }
 
 Declaration * SymGame_Declaration_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *allocator) {
-  REFER(const Identifier) ident = argv[0].value;
-  REFER(const Type) type = argv[2].value;
-  REFER(const Term) v_term = SymGameContext_add_var_by_ident(context, ident, type, allocator);
-  if (!v_term) {
+  REFER(const char) v_ident = argv[0].pattern;
+  REFER(const Type) v_type = argv[2].value;
+  REFER(const Term) v_term = AVLTree_get(context->ident_tree, (uint64_t)v_ident);
+  if (v_term) {
     // TODO: multi-defined
     return nullptr;
   }
+  v_term = SGknl_add_var_term(context->kernel, context->var_index, v_type);
+  if (is_universe(v_type)) {
+    Symtable_rewrite_pattern(context->symtable, v_ident, SymGame_TOKEN_TYPE, (void *)v_term);
+  } else {
+    Symtable_rewrite_pattern(context->symtable, v_ident, SymGame_TOKEN_VARIABLE, (void *)v_term);
+  }
+  context->var_index += 1;
   Declaration *declaration = allocator->calloc(1, sizeof(Declaration));
-  declaration->ident = ident;
-  declaration->type = type;
+  declaration->ident = v_ident;
+  declaration->type = v_type;
   return declaration;
 }
 
@@ -116,19 +123,13 @@ Definition * SymGame_Definition_0 (Token argv[], SymGameContext *context, ErrInf
     // TODO: TypeError
     return nullptr;
   }
-  if (SGknl_is_type(context->kernel, term_type)) {
-    AVLTree_set(context->type_tree, (uint64_t)param->ident, (void *)term);
-  } else {
-    AVLTree_set(context->var_tree, (uint64_t)param->ident, (void *)term);
-  }
+  // TODO
   return param;
 }
 
 Definition * SymGame_Definition_1 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *) {
   Declaration *param = argv[1].value;
-
-  AVLTree_set(context->type_tree, (uint64_t)param->ident, (void *)param->type);
-  AVLTree_set(context->var_tree, (uint64_t)param->ident, nullptr);
+  // TODO
   return param;
 }
 
@@ -139,21 +140,17 @@ Definition * SymGame_Definition_2 (Token [], SymGameContext *, ErrInfo *, const 
 DependentFunctionType * SymGame_DependentFunctionType_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *allocator) {
   Declaration *param = argv[1].value;
   REFER(const Type) result = argv[3].value;
-  REFER(const Term) term = SymGameContext_get_var(context, param->ident);
-  DependentFunctionType *type = SGknl_construct_normal_type(context->kernel, term, result, SYMGAME_TYPE_DEP_FUNC);
-  SymGameContext_unbind_var(context, param->ident);
+  // TODO
   allocator->free(param);
-  return type;
+  return nullptr;
 }
 
 DependentPairType * SymGame_DependentPairType_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *allocator) {
   Declaration *param = argv[1].value;
   REFER(const Type) right = argv[3].value;
-  REFER(const Term) left = SymGameContext_get_var(context, param->ident);
-  DependentFunctionType *type = SGknl_construct_normal_type(context->kernel, left, right, SYMGAME_TYPE_DEP_PAIR);
-  SymGameContext_unbind_var(context, param->ident);
+  // TODO
   allocator->free(param);
-  return type;
+  return nullptr;
 }
 
 FunctionType * SymGame_FunctionType_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *) {
@@ -211,21 +208,17 @@ InductiveSentences * SymGame_InductiveSentences_3 (Token [], SymGameContext *, E
 LambdaFunction * SymGame_LambdaFunction_0 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *allocator) {
   Declaration *param = argv[1].value;
   REFER(const Term) body = argv[2].value;
-  REFER(const Term) term = SymGameContext_get_var(context, param->ident);
-  LambdaFunction *func = SGknl_add_bin_term(context->kernel, term, body, SYMGAME_TERM_LAMBDA);
-  SymGameContext_unbind_var(context, param->ident);
+  // TODO
   allocator->free(param);
-  return func;
+  return nullptr;
 }
 
 LambdaFunction * SymGame_LambdaFunction_1 (Token argv[], SymGameContext *context, ErrInfo *, const Allocator *allocator) {
   Declaration *param = argv[1].value;
   REFER(const Term) body = argv[2].value;
-  REFER(const Term) term = SymGameContext_get_var(context, param->ident);
-  LambdaFunction *func = SGknl_add_bin_term(context->kernel, term, body, SYMGAME_TERM_LAMBDA);
-  SymGameContext_unbind_var(context, param->ident);
+  // TODO
   allocator->free(param);
-  return func;
+  return nullptr;
 }
 
 Namespace * SymGame_Namespace_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
@@ -272,8 +265,8 @@ ProductType * SymGame_ProductType_0 (Token argv[], SymGameContext *context, ErrI
   REFER(const Type) left = argv[0].value;
   REFER(const Type) right = argv[2].value;
   // TODO: Type Check
-  PairDecompose *depair = SGknl_construct_normal_type(context->kernel, left, right, SYMGAME_TYPE_DEP_PAIR);
-  return depair;
+  ProductType *term = SGknl_construct_normal_type(context->kernel, left, right, SYMGAME_TYPE_DEP_PAIR);
+  return term;
 }
 
 Proof * SymGame_Proof_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
@@ -300,35 +293,69 @@ ProofSentence * SymGame_ProofSentence_3 (Token argv[], SymGameContext *, ErrInfo
   return nullptr;
 }
 
+ProofSentence * SymGame_ProofSentence_4 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return nullptr;
+}
+
+ProofSentence * SymGame_ProofSentence_5 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return nullptr;
+}
+
+PropRefine * SymGame_PropRefine_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return nullptr;
+}
+
+PropRefine * SymGame_PropRefine_1 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return nullptr;
+}
+
+PropRefine * SymGame_PropRefine_2 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return nullptr;
+}
+
+PropRefine * SymGame_PropRefine_3 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return nullptr;
+}
 
 ReflTerm * SymGame_ReflTerm_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
   return nullptr;
 }
 
-Rewritten * SymGame_Rewritten_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+PropRewritten * SymGame_PropRewritten_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
   return nullptr;
 }
 
-Rewritten * SymGame_Rewritten_1 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+PropRewritten * SymGame_PropRewritten_1 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
   return nullptr;
 }
 
-Rewritten * SymGame_Rewritten_2 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+PropRewritten * SymGame_PropRewritten_2 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
   return nullptr;
 }
 
-Rewritten * SymGame_Rewritten_3 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+PropRewritten * SymGame_PropRewritten_3 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
   return nullptr;
 }
 
-Rewritten * SymGame_Rewritten_4 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+PropRewritten * SymGame_PropRewritten_4 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
   return nullptr;
 }
 
-Rewritten * SymGame_Rewritten_5 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+PropRewritten * SymGame_PropRewritten_5 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
   return nullptr;
 }
 
+PropRewritten * SymGame_PropRewritten_6 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return nullptr;
+}
+
+PropRewritten * SymGame_PropRewritten_7 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return nullptr;
+}
+
+PropRewritten * SymGame_PropRewritten_8 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return nullptr;
+}
 
 Sentence * SymGame_Sentence_0 (Token [], SymGameContext *, ErrInfo *, const Allocator *) {
   return nullptr;
@@ -388,8 +415,7 @@ TermApplication * SymGame_TermApplication_0 (Token argv[], SymGameContext *conte
   REFER(const Type) func = argv[0].value;
   REFER(const Type) arg = argv[2].value;
   // TODO: Type Check
-  DependentFunctionType *type = SGknl_construct_normal_type(context->kernel, func, arg, SYMGAME_TYPE_DEP_PAIR);
-  return type;
+  return nullptr;
 }
 
 TermAtom * SymGame_TermAtom_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator *) {
@@ -476,23 +502,6 @@ TypeApplication * SymGame_TypeApplication_0 (Token argv[], SymGameContext *conte
   return type;
 }
 
-TypeAtom * SymGame_TypeAtom_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator *) {
-  return argv[1].value;
-}
-
-TypeAtom * SymGame_TypeAtom_1 (Token argv[], SymGameContext *, ErrInfo *, const Allocator *) {
-  // TODO: check if term is type
-  return argv[1].value;
-}
-
-TypeAtom * SymGame_TypeAtom_2 (Token argv[], SymGameContext *, ErrInfo *, const Allocator *) {
-  return argv[0].value;
-}
-
-TypeAtom * SymGame_TypeAtom_3 (Token argv[], SymGameContext *, ErrInfo *, const Allocator *) {
-  return argv[0].value;
-}
-
 TypeIntro * SymGame_TypeIntro_0 (Token argv[], SymGameContext *, ErrInfo *, const Allocator *) {
   return argv[0].value;
 }
@@ -501,3 +510,14 @@ TypeIntro * SymGame_TypeIntro_1 (Token argv[], SymGameContext *, ErrInfo *, cons
   return argv[0].value;
 }
 
+TypeIntro * SymGame_TypeIntro_2 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return argv[0].value;
+}
+
+TypeIntro * SymGame_TypeIntro_3 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return argv[0].value;
+}
+
+TypeIntro * SymGame_TypeIntro_4 (Token argv[], SymGameContext *, ErrInfo *, const Allocator * allocator) {
+  return argv[0].value;
+}

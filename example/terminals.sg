@@ -17,6 +17,7 @@ means
 intro
 axiom
 define
+thereis
 typedef
 theorem
 inductor
@@ -27,7 +28,6 @@ inductive
 .
 !
 *
-&
 ~
 ,
 :

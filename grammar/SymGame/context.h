@@ -30,27 +30,25 @@
 #include <allocator.h>
 #include <Aldas/array.h>
 #include <Aldas/avl-tree.h>
-#include <Aldas/char-trie.h>
 #include "SymGame/kernel.h"
 #include <Aldas/stack.h>
 #include "errinfo.h"
+#include "symtable.h"
 #include "target.h"
 
 typedef struct SymGameContext {
   const Allocator *allocator;
   ErrInfo * errinfo;
-  CharTrie * ident_trie;
-  Array * name_array;
-  Array * ident_array;
-  AVLTree * type_tree;
-  AVLTree * var_tree;
-  SGknl *kernel;
+  Symtable *symtable;
+  SymGameKernel *kernel;
+  AVLTree * ident_tree;
   Stack  * index_stack;
   size_t  var_index;
   REFER(const Identifier) name_space;
 } SymGameContext, SGCtx;
 
-SymGameContext *SymGameContext_new(const Allocator *allocator);
+
+SymGameContext *SymGameContext_new(Symtable *symtable, const Allocator *allocator);
 
 void SymGameContext_state_action(SymGameContext *context, uint32_t state, Token *, const Allocator *allocator);
 
@@ -58,7 +56,7 @@ REFER(const Term) SymGameContext_add_type_var(SymGameContext *context, const cha
                                               uint64_t level, const Allocator *);
 REFER(const Term) SymGameContext_add_var_by_name(SymGameContext *context, const char *name, size_t length,
                                                  REFER(const Term) type, const Allocator *);
-REFER(const Term) SymGameContext_add_var_by_ident(SymGameContext *context, REFER(const Identifier) ident,
+REFER(const Term) SymGameContext_add_var_by_ident(SymGameContext *context, REFER(const char) v_ident,
                                                   REFER(const Term) type, const Allocator *);
 REFER(const Term) SymGameContext_get_type_var(const SymGameContext *context, const REFER(Identifier) v_ident);
 REFER(const Term) SymGameContext_get_nontype_var(const SymGameContext *context, const REFER(Identifier) v_ident);

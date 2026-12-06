@@ -83,10 +83,12 @@ Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo,
       result.end.column = args[act->count - 1].end.column;
       result.length = result.end.offset - result.start.offset;
       result.value = func(args, context, errInfo, allocator);
+      if (context->symtable->has_rewritten) {
+        // TODO: pattern rewritten cause current token disabled
+      }
       // if (!result.value) {
       //   return failed_to_produce(state_stack, token_stack, args, act->count, allocator);
       // }
-      if (result.type != SymGame_TOKEN_Sentences){ printf("%s\n", SYMGAME_TOKEN_NAMES[result.type]); }
       state = parseJumpState(state, act->type);
       if (state == SymGame_BAD_STATE) {
         errInfo->code = SYMGAME_ERROR_UNEXPECTED_TOKEN;

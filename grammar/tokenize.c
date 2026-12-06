@@ -31,31 +31,9 @@
 
 #include "token.h"
 #include "generated/tokens.gen.h"
+#include "SymGame/kernel.h"
+#include "pattern.h"
 #define lenof(_str_literal) (sizeof(_str_literal) - 1)
-
-#define isSign(pText)             ((*(pText) == '-') || (*(pText) == '+'))
-#define isDot(pText)              ((*(pText) == '.'))
-#define isHexLetter(pText)        (('a' <= *(pText) && *(pText) <= 'f') || ('A' <= *(pText) && *(pText) <= 'F'))
-#define isIdentChar(pText)          (startswithLetter(pText) || isDecDigital(pText) || (*(pText) == '_') || (*(pText) == '-'))
-#define startswithLetter(pText)   (('a' <= *(pText) && *(pText) <= 'z') || ('A' <= *(pText) && *(pText) <= 'Z'))
-#define isSeparator(pText)        (*(pText) == '\'' || *(pText) == '_')
-#define isExponer(pText)          (*(pText) == 'e' || *(pText) == 'E' || *(pText) == 'p' || *(pText) == 'P')
-#define isDecmier(pText)          (*(pText) == 'd' || *(pText) == 'D')
-#define isFloater(pText)          (*(pText) == 'f' || *(pText) == 'F' || *(pText) == 'g' || *(pText) == 'G')
-#define isSigned(pText)           (*(pText) == 's' || *(pText) == 'S')
-#define isUnsigned(pText)         (*(pText) == 'u' || *(pText) == 'U')
-#define isSizeHinter(pText)       (*(pText) == 'l' || *(pText) == 'L')
-#define isHyphen(pText)           (*(pText) == '-' || *(pText) == '_')
-#define isHexPrefix(pText)        (*(pText) == 'x' || *(pText) == 'X')
-#define isDecPrefix(pText)        (*(pText) == 'd' || *(pText) == 'D')
-#define isOctPrefix(pText)        (*(pText) == 'o' || *(pText) == 'O')
-#define isBinPrefix(pText)        (*(pText) == 'b' || *(pText) == 'B')
-#define isLAngleBracket(pText)    (*(pText) == '<')
-#define isRAngleBracket(pText)    (*(pText) == '>')
-#define isBinDigital(pText) (('0' == *(pText) || *(pText) == '1'))
-#define isOctDigital(pText) (('0' <= *(pText) && *(pText) <= '7'))
-#define isDecDigital(pText) (('0' <= *(pText) && *(pText) <= '9'))
-#define isHexDigital(pText) (isDecDigital(pText) || isHexLetter(pText))
 
 static uint32_t strcmp_o(const char *str1, const char * str2);
 static uint32_t tokenize_number(const char * input, Token *result, const Allocator * allocator);
@@ -85,8 +63,10 @@ inline uint32_t tokenize_number(const char * const input, Token * const result, 
     pText ++;
   }
   result->type = SymGame_TOKEN_IDENTIFIER;
-  result->value = (void *)value;
   result->length = pText - input;
+  result->value = (void *)value;
+  result->exclude = isIdentChar;
+  result->pattern = input;
   return result->length;
 }
 inline uint32_t tokenize_digits(const char * const input, Token * const result, const Allocator * const) {
@@ -95,11 +75,13 @@ inline uint32_t tokenize_digits(const char * const input, Token * const result, 
   result->type = SymGame_TOKEN_IDENTIFIER;
   result->value = (void *)input;
   result->length = pText - input;
+  result->exclude = isIdentChar;
+  result->pattern = input;
   return result->length;
 }
 inline uint32_t tokenize_identifier(const char * const input, Token * const result, const Allocator * const) {
   const char *pText = input;
-  if (startswithLetter(pText)) {
+  if (isLetter(pText)) {
     pText++;
   } else {
     result->length = pText - input;
@@ -111,8 +93,10 @@ inline uint32_t tokenize_identifier(const char * const input, Token * const resu
   }
   const uint32_t len = pText - input;
   result->type = SymGame_TOKEN_IDENTIFIER;
-  result->value = (void *)input;
   result->length = pText - input;
+  result->exclude = isIdentChar;
+  result->value = (void *)input;
+  result->pattern = input;
   return result->length;
 }
 
@@ -134,8 +118,11 @@ inline uint32_t try_tokenize_Universe(const char * const input, Token * const re
     return 0;
   }
   pText += len;
+  result->value = (void *)universe_term((uint64_t)result->value);
   result->type = SymGame_TOKEN_UNIVERSE;
   result->length = pText - input;
+  result->exclude = isIdentChar;
+  result->pattern = input;
   return result->length;
 }
 
@@ -151,8 +138,11 @@ inline uint32_t try_tokenize_Type(const char * const input, Token * const result
     return 0;
   }
   pText += len;
+  result->value = (void *)universe_term((uint64_t)result->value);
   result->type = SymGame_TOKEN_UNIVERSE;
   result->length = pText - input;
+  result->exclude = isIdentChar;
+  result->pattern = input;
   return result->length;
 }
 

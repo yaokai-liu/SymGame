@@ -33,7 +33,7 @@
 int main() {
   char buffer[4096] = {};
   // FILE *file = fopen("../../example/terminals.sg", "r");
-  // FILE *file = fopen("../../example/lambda.sg", "r");
+  // FILE *file = fopen("../../example/bool.sg", "r");
   FILE *file = fopen("../../example/nat.sg", "r");
   if (!file) { printf("no such file or directory"); return -1; }
   fseek(file, 0, SEEK_END);
@@ -41,24 +41,26 @@ int main() {
   fseek(file, 0, SEEK_SET);
   fread(buffer, sizeof(char), length, file);
   ErrInfo errinfo = {};
-  SymGameContext *context = SymGameContext_new(&STDAllocator);
-  Tokenizer *tokenizer = Tokenizer_new(buffer, context, &STDAllocator);
+  Symtable *symtable = Symtable_new(&STDAllocator);
+  Tokenizer *tokenizer = Tokenizer_new(buffer, symtable, &STDAllocator);
   // Token token = {};
   // do {
   //   Tokenizer_next(tokenizer, &token, &errinfo, &STDAllocator);
   //   if (token.type != SymGame_TOKEN_BAD_TOKEN) {
-  //     printf("%s\n", SYMGAME_TOKEN_NAMES[token.type]);
+  //     printf("%s [%d:%d]\n", SYMGAME_TOKEN_NAMES[token.type], token.start.lineno, token.start.column);
   //   } else {
   //     printf("BAD TOKEN");
   //     return -1;
   //   }
   // } while (token.type != SymGame_TOKEN_TERMINATOR);
+  SymGameContext *context = SymGameContext_new(symtable, &STDAllocator);
   Sentence *sentence = parse(tokenizer, context, &errinfo, &STDAllocator);
   if (!sentence) {
-    printf("parse failed at %u:%u - %u:%u\nstate: %u\treason: %u\ttoken: %s",
+    printf("parse failed at %u:%u-%u:%u\ngrammar state: %u\terror code: %u\ncurrent token: %s",
       errinfo.start.lineno, errinfo.start.column,
       errinfo.end.lineno, errinfo.end.column,
-      errinfo.state, errinfo.code, SYMGAME_TOKEN_NAMES[errinfo.token]);
+      errinfo.state, errinfo.code,
+      SYMGAME_TOKEN_NAMES[errinfo.token]);
     return -1;
   }
   return 0;

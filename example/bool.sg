@@ -1,10 +1,10 @@
-#include unit
 
-typedef Bool : <Unit + Unit>;
+namespace Bool;
 
-define (bool-true : Bool) {
-  { star : + Unit }
+inductive Bool : Type2 {
+  with true: Bool;
+  with false: Bool;
+  axiom disjoint : <true = false : Bool> -> Empty;
+  inductor ind : forall (P : Bool -> Type1) -> P(true) -> P(false) -> (b : Bool) -> P(b)
 }
-define (bool-false : Bool) {
-  { star : Unit + }
-}
+

@@ -13,7 +13,7 @@ inductive Nat : Type2 {
   inductor ind :
     forall (P : Nat -> Type1)
       P(0) -> <forall (n : Nat) P(n) -> P(succ(n))> -> forall (n : Nat) P(n);
-  recursor rec : {
+  recursor rec : prod (B : PolyType) B -> <B -> B> -> Nat -> B {
     lambda (B : PolyType) lambda (phi_0 : B)
     lambda (phi_s : B -> B) lambda (n : Nat) {
       match (n) {
@@ -51,7 +51,7 @@ theorem add_commutative : forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(
       case succ(m : Nat): succ(Nat.rec(Nat)(0)(succ)(m));
     } = succ(n) : Nat>;
     means <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <succ(Nat.rec(Nat)(0)(succ)(n)) = succ(n) : Nat>;
-    means <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <Nat.rec(Nat)(0)(succ)(n) = n : Nat> from succ_injective;
+    since <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <Nat.rec(Nat)(0)(succ)(n) = n : Nat>;
     exact imply_self;
   }
 
@@ -67,13 +67,27 @@ theorem add_commutative : forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(
       case succ(m : Nat): succ(rec(Nat)(n)(succ)(m));
     } : Nat>;
     means forall (n : Nat) <n = n : Nat>;
-    exact refl(0);
+    intro n : Nat;
+    exact refl(n);
   }
 
   theorem m_add_n_to_succ_m_add_n :
   forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(m) : Nat> -> <add(succ(m))(n) = add(n)(succ(m)) : Nat> {
     intro m : Nat;
-    means forall (n : Nat) <add(m)(n) = add(n)(m) : Nat> -> <add(succ(m))(n) = add(n)(succ(m)) : Nat>;
+    typedef premise : <add(m)(n) = add(n)(m) : Nat>;
+    typedef conclusion : <add(succ(m))(n) = add(n)(succ(m)) : Nat>;
+    means forall (n : Nat) premise -> conclusion;
     // TODO
   }
+}
+
+theorem exists_example : exists (n : Nat) <add(n)(2) = 5 : Nat> {
+  thereis 3 : Nat;
+  means <add(3)(2) = 5 : Nat>;
+  means <succ(add(3)(1)) = 5 : Nat>;
+  means <succ(succ(add(3)(0))) = 5 : Nat>;
+  means <succ(succ(3)) = 5 : Nat>;
+  means <succ(4) = 5 : Nat>;
+  means <5 = 5 : Nat>;
+  exact refl(5);
 }

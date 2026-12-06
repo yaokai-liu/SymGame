@@ -27,12 +27,13 @@
 
 #ifndef SYMGAME_TOKENIZER_H
 #define SYMGAME_TOKENIZER_H
-#include "SymGame/context.h"
+#include <allocator.h>
+#include "errinfo.h"
+#include "symtable.h"
+#include "token.h"
 
 typedef struct Tokenizer Tokenizer;
-
-Tokenizer *Tokenizer_new(const char *src, SymGameContext *context, const Allocator *allocator);
-
+Tokenizer *Tokenizer_new(const char *src, Symtable *symtable, const Allocator *allocator);
 uint32_t Tokenizer_next(Tokenizer *tokenizer, Token *token, ErrInfo *errInfo, const Allocator *allocator);
 
 void Tokenizer_destroy(Tokenizer *tokenizer);

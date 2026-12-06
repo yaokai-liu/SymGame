@@ -1,7 +1,0 @@
-
-inductive Bool : Type2 {
-  with true: Bool;
-  with false: Bool;
-  axiom disjoint : <true == false : Bool> -> Empty;
-}
-
