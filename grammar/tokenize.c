@@ -31,7 +31,7 @@
 
 #include "token.h"
 #include "generated/tokens.gen.h"
-#include "SymGame/kernel.h"
+#include "kernel.h"
 #include "pattern.h"
 #define lenof(_str_literal) (sizeof(_str_literal) - 1)
 
@@ -73,7 +73,7 @@ inline uint32_t tokenize_digits(const char * const input, Token * const result, 
   const char *pText = input;
   while (isDecDigital(pText)) { pText ++; }
   result->type = SymGame_TOKEN_IDENTIFIER;
-  result->value = (void *)input;
+  result->value = nullptr;
   result->length = pText - input;
   result->exclude = isIdentChar;
   result->pattern = input;
@@ -95,7 +95,7 @@ inline uint32_t tokenize_identifier(const char * const input, Token * const resu
   result->type = SymGame_TOKEN_IDENTIFIER;
   result->length = pText - input;
   result->exclude = isIdentChar;
-  result->value = (void *)input;
+  result->value = nullptr;
   result->pattern = input;
   return result->length;
 }

@@ -25,5 +25,5 @@
  * Copyright (c) 2026 Yaokai Liu. All rights reserved.
  **/
 
-#include "SymGame/kernel.h"
+#include "kernel.h"
 

@@ -32,7 +32,6 @@
 #include "generated/SymGame/rules.gen.h"
 #include "tokenizer.h"
 #include "SymGame/enum.h"
-#include <stdio.h>
 #define MAX_ARGC       16
 
 Sentence *failed_to_get_next_state(Stack *state_stack, Stack *token_stack,
@@ -69,6 +68,15 @@ Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo,
         return clean_parse_stack(state_stack, token_stack, allocator);
       }
       SymGameContext_state_action(context, state, &token, allocator);
+      while (context->symtable->has_rewritten) {
+        Tokenizer_reset(tokenizer, &token.start);
+        status = Tokenizer_next(tokenizer, &token, errInfo, allocator);
+        context->symtable->has_rewritten = false;
+        if (status != SYMGAME_SUCCESS) {
+          return clean_parse_stack(state_stack, token_stack, allocator);
+        }
+        SymGameContext_state_action(context, state, &token, allocator);
+      }
     } else if (act->action == SymGame_action_reduce) {
       Stack_pop(token_stack, args, act->count * sizeof(Token));
       Stack_pop(state_stack, nullptr, act->count * sizeof(uint32_t));
@@ -83,12 +91,18 @@ Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo,
       result.end.column = args[act->count - 1].end.column;
       result.length = result.end.offset - result.start.offset;
       result.value = func(args, context, errInfo, allocator);
-      if (context->symtable->has_rewritten) {
-        // TODO: pattern rewritten cause current token disabled
+      while (context->symtable->has_rewritten) {
+        Tokenizer_reset(tokenizer, &token.start);
+        status = Tokenizer_next(tokenizer, &token, errInfo, allocator);
+        context->symtable->has_rewritten = false;
+        if (status != SYMGAME_SUCCESS) {
+          return clean_parse_stack(state_stack, token_stack, allocator);
+        }
+        SymGameContext_state_action(context, state, &token, allocator);
       }
-      // if (!result.value) {
-      //   return failed_to_produce(state_stack, token_stack, args, act->count, allocator);
-      // }
+      if (!result.value) {
+        return failed_to_produce(state_stack, token_stack, args, act->count, allocator);
+      }
       state = parseJumpState(state, act->type);
       if (state == SymGame_BAD_STATE) {
         errInfo->code = SYMGAME_ERROR_UNEXPECTED_TOKEN;
@@ -102,6 +116,15 @@ Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo,
       Stack_push(state_stack, &state, sizeof(uint32_t));
       if (act->offset == SymGame_RULE_Sentences_EXT) { break; }
       SymGameContext_state_action(context, state, &token, allocator);
+      while (context->symtable->has_rewritten) {
+        Tokenizer_reset(tokenizer, &token.start);
+        status = Tokenizer_next(tokenizer, &token, errInfo, allocator);
+        context->symtable->has_rewritten = false;
+        if (status != SYMGAME_SUCCESS) {
+          return clean_parse_stack(state_stack, token_stack, allocator);
+        }
+        SymGameContext_state_action(context, state, &token, allocator);
+      }
     } else {
       // never be touched
     }

@@ -28,8 +28,9 @@
 #ifndef SYMGAME_TERM_H
 #define SYMGAME_TERM_H
 #include <extint.h>
-#include <SymGame/kernel.h>
-
+#include <allocator.h>
+#include "SymGame/enum.h"
+typedef struct Term Term;
 typedef struct ApplyTypeTerm ApplyTypeTerm;
 typedef struct FuncTypeTerm FuncTypeTerm;
 typedef struct PairTypeTerm PairTypeTerm, CoprodTypeTerm;
@@ -112,15 +113,15 @@ typedef struct ConstTerm {
 } ConstTerm;
 
 typedef struct VariableTerm {
-  const uint64_t index;
-  const uint64_t level;
+  uint64_t index;
+  uint64_t level;
 } VariableTerm;
 
 typedef union TypeRecord {
   ApplyTypeTerm   appl;
+  CoprodTypeTerm  coprod;
   FuncTypeTerm    func;
   PairTypeTerm    pair;
-  CoprodTypeTerm  coprod;
   PathTypeTerm    path;
   TypeVarTerm     var;
 } TypeRecord;
@@ -128,7 +129,7 @@ typedef union TypeRecord {
 typedef struct TypeTerm {
   REFER(const TypeRecord) record;
   size_t level: 52;
-  uint16_t kind: 12;
+  SymGame_type_enum kind: 12;
 } TypeTerm;
 
 typedef struct Term {
@@ -146,7 +147,7 @@ typedef struct Term {
   } value;
   REFER(const Term) type;
   uint64_t  formid;
-  uint32_t tag;
+  SymGame_term_enum tag;
 } Term;
 
 #endif //SYMGAME_TERM_H

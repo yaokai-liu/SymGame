@@ -1,4 +1,10 @@
 
+typedef Empty : prod (A : Type1) A;
+
+define absurd : prod (A : Type1) Empty -> A {
+  lambda (A : Type1) lambda (e : Empty) { e(A) }
+}
+
 namespace Nat;
 
 inductive Nat : Type2 {
@@ -18,7 +24,7 @@ inductive Nat : Type2 {
     lambda (phi_s : B -> B) lambda (n : Nat) {
       match (n) {
         case 0: phi_0;
-        case succ(m : Nat): phi_s(rec(B)(phi_0)(phi_s)(m));
+        case succ[m : Nat]: phi_s(rec(B)(phi_0)(phi_s)(m));
       }
     }
   }
@@ -37,7 +43,7 @@ theorem add_commutative : forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(
     means <Nat.rec(Nat)(0)(succ)(0) = 0 : Nat>;
     means <match (0) {
       case 0: 0;
-      case succ(m): succ(Nat.rec(Nat)(0)(succ)(m));
+      case succ[m : Nat]: succ(Nat.rec(Nat)(0)(succ)(m));
     } = 0 : Nat>;
     means <0 = 0 : Nat>;
     exact refl(0);
@@ -48,7 +54,7 @@ theorem add_commutative : forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(
     means <add(0)(n) = n : Nat> -> <add(0)(succ(n)) = succ(n) : Nat>;
     means <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <match (succ(n)) {
       case 0: 0;
-      case succ(m : Nat): succ(Nat.rec(Nat)(0)(succ)(m));
+      case succ[m : Nat]: succ(Nat.rec(Nat)(0)(succ)(m));
     } = succ(n) : Nat>;
     means <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <succ(Nat.rec(Nat)(0)(succ)(n)) = succ(n) : Nat>;
     since <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <Nat.rec(Nat)(0)(succ)(n) = n : Nat>;
@@ -64,7 +70,7 @@ theorem add_commutative : forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(
     means forall (n : Nat) <n = Nat.rec(Nat)(n)(succ)(0) : Nat>;
     means forall (n : Nat) <n = match (0) {
       case 0: n;
-      case succ(m : Nat): succ(rec(Nat)(n)(succ)(m));
+      case succ[m : Nat]: succ(rec(Nat)(n)(succ)(m));
     } : Nat>;
     means forall (n : Nat) <n = n : Nat>;
     intro n : Nat;

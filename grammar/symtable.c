@@ -34,6 +34,7 @@
 
 Symtable *Symtable_new(const Allocator *allocator) {
   Symtable *symtable = allocator->calloc(1, sizeof(Symtable));
+  symtable->allocator = allocator;
   symtable->pattern_trie = CharTrie_new(allocator);
   symtable->terminal_tree = AVLTree_new(allocator, nullptr);
   symtable->pattern_array = Array_new(sizeof(const char), SYMGAME_CTR_PATTERN_ARRAY, allocator);

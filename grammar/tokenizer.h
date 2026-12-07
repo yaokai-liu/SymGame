@@ -35,6 +35,7 @@
 typedef struct Tokenizer Tokenizer;
 Tokenizer *Tokenizer_new(const char *src, Symtable *symtable, const Allocator *allocator);
 uint32_t Tokenizer_next(Tokenizer *tokenizer, Token *token, ErrInfo *errInfo, const Allocator *allocator);
+void Tokenizer_reset(Tokenizer *tokenizer, Location *pos);
 
 void Tokenizer_destroy(Tokenizer *tokenizer);
 

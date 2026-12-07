@@ -36,9 +36,10 @@ SymGameContext *SymGameContext_new(Symtable *symtable, const Allocator *allocato
   context->allocator = allocator;
   context->symtable = symtable;
   context->ident_tree = AVLTree_new(allocator, nullptr);
-  context->index_stack = Stack_new(allocator);
+  context->param_array = Array_new(sizeof(Term), SYMGAME_CTR_TERM_ARRAY, allocator);
   context->kernel = SGknl_new(allocator);
   context->name_space = nullptr;
+  context->param_index = 0;
   context->var_index = 0;
   return context;
 }
@@ -56,50 +57,4 @@ void SymGameContext_state_action(SymGameContext *, const uint32_t state, Token *
 
     }
   }
-}
-
-REFER(const Term) SymGameContext_add_type_var(SymGameContext *context, const char *name, const size_t length,
-                                 const uint64_t level, const Allocator *) {
-  REFER(const Term) var_term = SGknl_add_var_term(context->kernel, context->var_index, universe_term(level));
-  REFER(const Term) type_var = SGknl_construct_type_var(context->kernel, var_term);
-  // TODO
-  context->var_index += 1;
-  return type_var;
-}
-
-REFER(const Term) SymGameContext_add_var_by_name(SymGameContext *context, const char *name, const size_t length,
-                                         REFER(const Term) type, const Allocator *) {
-  REFER(const Term) var_term = SGknl_add_var_term(context->kernel, context->var_index, type);
-  // TODO
-  context->var_index += 1;
-  return var_term;
-}
-
-REFER(const Term) SymGameContext_get_type_var(const SymGameContext *context, const REFER(Identifier) v_ident) {
-  return AVLTree_get(context->ident_tree, (uint64_t)v_ident);
-}
-
-REFER(const Term) SymGameContext_get_nontype_var(const SymGameContext *context, const REFER(Identifier) v_ident) {
-  return AVLTree_get(context->ident_tree, (uint64_t)v_ident);
-}
-
-REFER(const Term) SymGameContext_get_var(const SymGameContext *context, const REFER(Identifier) v_ident) {
-  REFER(const Term) term = AVLTree_get(context->ident_tree, (uint64_t)v_ident);
-  if (term) { return term; }
-  term =  AVLTree_get(context->ident_tree, (uint64_t)v_ident);
-  return term;
-}
-
-REFER(const Term) SymGameContext_get_ident_info(const SymGameContext *context, const REFER(Identifier) v_ident, SymGame_token_enum *type) {
-  REFER(const Term) term = AVLTree_get(context->ident_tree, (uint64_t)v_ident);
-  if (term) { if (type) { *type = SymGame_TOKEN_TYPE; } return term; }
-  term =  AVLTree_get(context->ident_tree, (uint64_t)v_ident);
-  if (term && type) { *type = SymGame_TOKEN_VARIABLE; }
-  return term;
-}
-
-void SymGameContext_unbind_var(const SymGameContext *context, const REFER(Identifier) v_ident) {
-  REFER(const Term) term = AVLTree_get(context->ident_tree, (uint64_t)v_ident);
-  if (term) { AVLTree_set(context->ident_tree, (uint64_t)v_ident, nullptr); }
-  else { AVLTree_set(context->ident_tree, (uint64_t)v_ident, nullptr); }
 }

@@ -31,9 +31,9 @@
 #include "term.h"
 #include <Aldas/array.h>
 
-typedef struct Sentence Sentence;
-typedef struct Namespace Namespace;
-typedef struct Declaration Declaration, Parameter, Definition, InductiveDefinition, Theorem;
+typedef const char Namespace;
+typedef struct Declaration Declaration, Definition, InductiveDefinition, Theorem, Sentence;
+typedef Declaration Parameter, Intrometer;
 
 typedef struct PropRefine PropRefine;
 typedef struct PropRewritten PropRewritten;
@@ -73,12 +73,9 @@ typedef Type FunctionType;
 typedef Type TypeAtom;
 typedef Type TypeIntro;
 
-typedef struct Sentence {
-
-} Sentence;
-
 typedef struct Declaration {
   REFER(const char) ident;
+  REFER(const Term) var;
   REFER(const Type) type;
 } Declaration;
 

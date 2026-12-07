@@ -37,9 +37,7 @@
 typedef struct Tokenizer {
   const Allocator *allocator;
   const char *src;
-  uint32_t offset;
-  uint32_t lineno;
-  uint32_t column;
+  Location position;
   Symtable *symtable;
 } Tokenizer;
 
@@ -47,10 +45,10 @@ Tokenizer *Tokenizer_new(const char *src, Symtable *symtable, const Allocator *a
   Tokenizer *tokenizer = allocator->calloc(1, sizeof(Tokenizer));
   tokenizer->allocator = allocator;
   tokenizer->symtable = symtable;
-  tokenizer->lineno = 1;
-  tokenizer->column = 1;
+  tokenizer->position.lineno = 1;
+  tokenizer->position.column = 1;
+  tokenizer->position.offset = 0;
   tokenizer->src = src;
-  tokenizer->offset = 0;
   return tokenizer;
 }
 
@@ -58,14 +56,14 @@ void Tokenizer_destroy(Tokenizer *tokenizer) {
   tokenizer->allocator->free(tokenizer);
 }
 
-#define pText (tokenizer->src + tokenizer->offset)
+#define pText (tokenizer->src + tokenizer->position.offset)
 uint32_t Tokenizer_next(Tokenizer *tokenizer, Token *token, ErrInfo *errInfo,
                            const Allocator *allocator) {
-  tokenizer->offset += pass_space(pText, &tokenizer->lineno, &tokenizer->column);
+  tokenizer->position.offset += pass_space(pText, &tokenizer->position.lineno, &tokenizer->position.column);
   token->type = SymGame_TOKEN_BAD_TOKEN;
-  token->start.lineno = tokenizer->lineno;
-  token->start.column = tokenizer->column;
-  token->start.offset = tokenizer->offset;
+  token->start.lineno = tokenizer->position.lineno;
+  token->start.column = tokenizer->position.column;
+  token->start.offset = tokenizer->position.offset;
   if (!*pText) {
     token->length = 0;
     token->value = nullptr;
@@ -79,9 +77,9 @@ uint32_t Tokenizer_next(Tokenizer *tokenizer, Token *token, ErrInfo *errInfo,
   }else {
     single_tokenize(pText, token, allocator);
     if (token->type == SymGame_TOKEN_BAD_TOKEN) {
-      errInfo->start.lineno = tokenizer->lineno;
-      errInfo->start.column = tokenizer->column;
-      errInfo->start.offset = tokenizer->offset;
+      errInfo->start.lineno = tokenizer->position.lineno;
+      errInfo->start.column = tokenizer->position.column;
+      errInfo->start.offset = tokenizer->position.offset;
       errInfo->end = errInfo->start;
       errInfo->code = SYMGAME_ERROR_UNRECOGNIZED_SYMBOL;
       return errInfo->code;
@@ -94,7 +92,11 @@ uint32_t Tokenizer_next(Tokenizer *tokenizer, Token *token, ErrInfo *errInfo,
   token->end = token->start;
   token->end.column += token->length;
   token->end.offset += token->length;
-  tokenizer->offset += token->length;
-  tokenizer->column += token->length;
+  tokenizer->position.offset += token->length;
+  tokenizer->position.column += token->length;
   return SYMGAME_SUCCESS;
+}
+
+void Tokenizer_reset(Tokenizer *tokenizer, Location *pos) {
+  tokenizer->position = *pos;
 }

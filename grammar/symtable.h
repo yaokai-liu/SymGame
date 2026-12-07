@@ -44,7 +44,7 @@ typedef struct Symtable {
 } Symtable;
 
 Symtable *Symtable_new(const Allocator *allocator);
-const Terminal *Symtable_add_terminal(const Symtable *tokenizer, const Terminal *terminal, const Allocator *allocator);
+const Terminal *Symtable_add_terminal(const Symtable *symtable, const Terminal *terminal, const Allocator *allocator);
 const Terminal *Symtable_get_terminal_by_pattern(const Symtable * symtable, const char *pattern);
 const Terminal *Symtable_get_terminal_by_ident(const Symtable * symtable, REFER(const char)v_ident);
 const char *Symtable_get_pattern(const Symtable *symtable, REFER(const char) v_ident);
