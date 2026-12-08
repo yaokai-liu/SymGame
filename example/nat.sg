@@ -38,8 +38,18 @@ define mul : Nat -> Nat -> Nat {
   lambda (n : Nat) lambda (m : Nat) { Nat.rec(Nat)(0)(add(n))(m) }
 }
 
-theorem add_commutative : forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(m) : Nat> {
-  theorem zero_add_zero : <add(0)(0) = 0 : Nat> {
+grammar Nat {
+  AddExpr = [m : AddExpr] "+" [n : MulExpr] { add(m)(n) }
+          | [m : MulExpr] { m };
+  MulExpr = [m : MulExpr] "*" [n : NatAtom] { mul(m)(n) }
+          | [m : NatAtom] { m };
+  NatAtom = "(" [m : AddExpr] ")"  { m }
+          | [m : Nat] { m };
+  SuccExpr = [m : NatAtom] "’" { succ(m) } [[local]];
+}
+
+theorem add_commutative : forall (m : Nat) forall (n : Nat) <m + n = n + m : Nat> {
+  theorem zero_add_zero : <0 + 0 = 0 : Nat> {
     means <Nat.rec(Nat)(0)(succ)(0) = 0 : Nat>;
     means <match (0) {
       case 0: 0;
@@ -48,25 +58,22 @@ theorem add_commutative : forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(
     means <0 = 0 : Nat>;
     exact refl(0);
   }
-
-  theorem zero_add_succ : forall (n : Nat) <add(0)(n) = n : Nat> -> <add(0)(succ(n)) = succ(n) : Nat> {
+  theorem zero_add_succ : forall (n : Nat) <0 + n = n : Nat> -> <0 + n’ = n’ : Nat> {
     intro n : Nat;
-    means <add(0)(n) = n : Nat> -> <add(0)(succ(n)) = succ(n) : Nat>;
-    means <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <match (succ(n)) {
+    means <0 + n = n : Nat> -> <0 + n’ = n’ : Nat>;
+    means <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <match (n’) {
       case 0: 0;
       case succ[m : Nat]: succ(Nat.rec(Nat)(0)(succ)(m));
-    } = succ(n) : Nat>;
-    means <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <succ(Nat.rec(Nat)(0)(succ)(n)) = succ(n) : Nat>;
+    } = n’ : Nat>;
+    means <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <succ(Nat.rec(Nat)(0)(succ)(n)) = n’ : Nat>;
     since <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <Nat.rec(Nat)(0)(succ)(n) = n : Nat> from Nat.succ;
     exact imply_self;
   }
-
-  theorem zero_add_n_is_n : forall (n : Nat) <add(0)(n) = n : Nat> {
-    exact Nat.ind(lambda(m : Nat){<add(0)(m) = m : Nat>})(zero_add_zero)(zero_add_succ);
+  theorem zero_add_n_is_n : forall (n : Nat) <0 + n = n : Nat> {
+    exact Nat.ind(lambda(m : Nat){<0 + m = m : Nat>})(zero_add_zero)(zero_add_succ);
   }
-
-  theorem zero_add_n_is_n_add_zero : forall (n : Nat) <add(0)(n) = add(n)(0) : Nat> {
-    means forall (n : Nat) <n = add(n)(0) : Nat> from zero_add_n_is_n;
+  theorem zero_add_n_is_n_add_zero : forall (n : Nat) <0 + n = n + 0 : Nat> {
+    means forall (n : Nat) <n = n + 0 : Nat> from zero_add_n_is_n;
     means forall (n : Nat) <n = Nat.rec(Nat)(n)(succ)(0) : Nat>;
     means forall (n : Nat) <n = match (0) {
       case 0: n;
@@ -76,24 +83,57 @@ theorem add_commutative : forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(
     intro n : Nat;
     exact refl(n);
   }
-
-  theorem m_add_n_to_succ_m_add_n :
-  forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(m) : Nat> -> <add(succ(m))(n) = add(n)(succ(m)) : Nat> {
-    intro m : Nat;
-    typedef premise : <add(m)(n) = add(n)(m) : Nat>;
-    typedef conclusion : <add(succ(m))(n) = add(n)(succ(m)) : Nat>;
-    means forall (n : Nat) premise -> conclusion;
-    // TODO
+  theorem add_succ_right : forall (n : Nat) forall (m : Nat) <n + m’ = (n + m)’ : Nat> {
+    intro n : Nat; intro m : Nat;
+    means <Nat.rec(Nat)(n)(succ)(m’) = succ(Nat.rec(Nat)(n)(succ)(m)) : Nat>;
+    means <match (m’) {
+      case 0: n;
+      case succ[k : Nat]: succ(Nat.rec(Nat)(n)(succ)(k));
+    } = succ(Nat.rec(Nat)(n)(succ)(m)) : Nat>;
+    means <succ(Nat.rec(Nat)(n)(succ)(m)) = succ(Nat.rec(Nat)(n)(succ)(m)) : Nat>;
+    exact refl(succ(Nat.rec(Nat)(n)(succ)(m)));
   }
+  theorem add_succ_left : forall (m : Nat) forall (n : Nat) <m’ + n = (m + n)’ : Nat> {
+    intro m : Nat; intro n : Nat;
+    theorem base : <m’ + 0 = (m + 0)’ : Nat> {
+      means <m’ = m’ : Nat>;
+      exact refl(m’);
+    }
+    theorem step : forall (k : Nat)
+    <m’ + k = (m + k)’ : Nat> -> <m’ + k’ = (m + k’)’ : Nat> {
+      intro k : Nat;
+      means <m’ + k = (m + k)’ : Nat> -> <(m’ + k)’ = (m + k)’’ : Nat>;
+      since <m’ + k = (m + k)’ : Nat> -> <m’ + k = (m + k)’ : Nat> from Nat.succ;
+      exact imply_self;
+    }
+    exact Nat.ind(lambda(k : Nat){<m’ + k = (m + k)’ : Nat>})(base)(step)(n);
+  }
+  theorem m_add_n_to_succ_m_add_n :
+  forall (m : Nat) forall (n : Nat) <m + n = n + m : Nat> -> <m’ + n = n + m’ : Nat> {
+    theorem base :
+      forall (m : Nat) <m + 0 = 0 + m : Nat> -> <m’ + 0 = 0 + m’ : Nat> {
+      intro m : Nat;
+      means <m + 0 = 0 + m : Nat> -> <(m + 0)’ = 0 + m’ : Nat> from add_succ_left;
+      means <m + 0 = 0 + m : Nat> -> <(m + 0)’ = (0 + m)’ : Nat> from add_succ_right;
+      since <m + 0 = 0 + m : Nat> -> <m + 0 = 0 + m : Nat> from Nat.succ;
+      exact imply_self;
+    }
+    theorem step :
+    forall (m : Nat) forall (n : Nat)
+    <m + n = n + m : Nat> -> <m + n’ = n’ + m : Nat> -> <m’ + n’ = n’ + m’ : Nat> {
+        // TODO
+    }
+  }
+  // TODO
 }
 
-theorem exists_example : exists (n : Nat) <add(n)(2) = 5 : Nat> {
+theorem exists_example : exists (n : Nat) <n + 2 = 5 : Nat> {
   thereis 3 : Nat;
-  means <add(3)(2) = 5 : Nat>;
-  means <succ(add(3)(1)) = 5 : Nat>;
-  means <succ(succ(add(3)(0))) = 5 : Nat>;
-  means <succ(succ(3)) = 5 : Nat>;
-  means <succ(4) = 5 : Nat>;
+  means <3 + 2 = 5 : Nat>;
+  means <(3 + 1)’ = 5 : Nat>;
+  means <(3 + 0)’’ = 5 : Nat>;
+  means <3’’ = 5 : Nat>;
+  means <4’ = 5 : Nat>;
   means <5 = 5 : Nat>;
   exact refl(5);
 }
