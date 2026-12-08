@@ -29,13 +29,14 @@
 #define SYMGAME_TERM_H
 #include <extint.h>
 #include <allocator.h>
+#include <Aldas/array.h>
+
 #include "SymGame/enum.h"
 typedef struct Term Term;
 typedef struct ApplyTypeTerm ApplyTypeTerm;
 typedef struct FuncTypeTerm FuncTypeTerm;
 typedef struct PairTypeTerm PairTypeTerm, CoprodTypeTerm;
 typedef struct PathTypeTerm PathTypeTerm;
-typedef struct TypeVarTerm TypeVarTerm;
 typedef union TypeRecord TypeRecord;
 typedef struct TypeTerm TypeTerm;
 typedef struct PairTerm PairTerm;
@@ -46,7 +47,12 @@ typedef struct DeCopairTerm DeCopairTerm;
 typedef struct LambdaTerm LambdaTerm;
 typedef struct ApplyTerm ApplyTerm;
 typedef struct ConstTerm ConstTerm;
-typedef struct VariableTerm VariableTerm;
+typedef struct VariableTerm VariableTerm, TypeVarTerm;
+
+typedef struct PolyTypeTerm {
+  uint64_t max_level;
+  Array *typelist;
+} PolyTypeTerm;
 
 typedef struct ApplyTypeTerm {
   REFER(const Term) dep;
@@ -67,10 +73,6 @@ typedef struct PathTypeTerm {
   REFER(const PairTerm) pair;
   REFER(const Term)     habitat;
 } PathTypeTerm;
-
-typedef struct TypeVarTerm {
-  REFER(const Term) target;
-} TypeVarTerm;
 
 typedef struct PairTerm {
   REFER(const Term) left;
@@ -117,24 +119,15 @@ typedef struct VariableTerm {
   uint64_t level;
 } VariableTerm;
 
-typedef union TypeRecord {
-  ApplyTypeTerm   appl;
-  CoprodTypeTerm  coprod;
-  FuncTypeTerm    func;
-  PairTypeTerm    pair;
-  PathTypeTerm    path;
-  TypeVarTerm     var;
-} TypeRecord;
-
-typedef struct TypeTerm {
-  REFER(const TypeRecord) record;
-  size_t level: 52;
-  SymGame_type_enum kind: 12;
-} TypeTerm;
-
 typedef struct Term {
   union {
-    TypeTerm          type;
+    ApplyTypeTerm     typeappl;
+    CoprodTypeTerm    coprod;
+    FuncTypeTerm      depfunc;
+    PairTypeTerm      deppair;
+    PathTypeTerm      path;
+    TypeVarTerm       typevar;
+    PolyTypeTerm      poly;
     LambdaTerm        func;
     PairTerm          pair;
     CopairTerm        copair;
@@ -145,9 +138,8 @@ typedef struct Term {
     ConstTerm         cst;
     VariableTerm      var;
   } value;
-  REFER(const Term) type;
-  uint64_t  formid;
-  SymGame_term_enum tag;
+  REFER(const Term)   type;
+  SymGame_term_enum   tag;
 } Term;
 
 #endif //SYMGAME_TERM_H

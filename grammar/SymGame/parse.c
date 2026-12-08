@@ -101,6 +101,11 @@ Sentence *parse(Tokenizer *tokenizer, SymGameContext *context, ErrInfo *errInfo,
         SymGameContext_state_action(context, state, &token, allocator);
       }
       if (!result.value) {
+        errInfo->code = SYMGAME_ERROR_UNEXPECTED_TOKEN;
+        errInfo->start = result.start;
+        errInfo->end = result.end;
+        errInfo->token = result.type;
+        errInfo->state = state;
         return failed_to_produce(state_stack, token_stack, args, act->count, allocator);
       }
       state = parseJumpState(state, act->type);

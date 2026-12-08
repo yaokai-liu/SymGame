@@ -45,7 +45,7 @@ typedef struct SymGameContext {
   Array *param_array;
   size_t param_index;
   size_t var_index;
-  REFER(const Identifier) name_space;
+  REFER(const char) name_space;
 } SymGameContext, SGCtx;
 
 SymGameContext *SymGameContext_new(Symtable *symtable, const Allocator *allocator);

@@ -1,8 +1,8 @@
 
-typedef Empty : prod (A : Type1) A;
+typedef False : prod (A : Type1) A;
 
-define absurd : prod (A : Type1) Empty -> A {
-  lambda (A : Type1) lambda (e : Empty) { e(A) }
+define absurd : prod (A : Type1) False -> A {
+  lambda (A : Type1) lambda (e : False) { e(A) }
 }
 
 namespace Nat;
@@ -10,8 +10,8 @@ namespace Nat;
 inductive Nat : Type2 {
   with 0: Nat;
   with succ: Nat -> Nat;
-  axiom zero_is_not_a_succ : forall (n : Nat) <succ(n) = 0 : Nat> -> Empty;
-  axiom succ_injective :
+  axiom succ.wellorder : forall (n : Nat) <succ(n) = 0 : Nat> -> False;
+  axiom succ.injective :
     forall (m : Nat) forall (n : Nat)
       <succ(m) = succ(n) : Nat> -> <m = n : Nat>;
   axiom closure :
@@ -57,7 +57,7 @@ theorem add_commutative : forall (m : Nat) forall (n : Nat) <add(m)(n) = add(n)(
       case succ[m : Nat]: succ(Nat.rec(Nat)(0)(succ)(m));
     } = succ(n) : Nat>;
     means <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <succ(Nat.rec(Nat)(0)(succ)(n)) = succ(n) : Nat>;
-    since <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <Nat.rec(Nat)(0)(succ)(n) = n : Nat>;
+    since <Nat.rec(Nat)(0)(succ)(n) = n : Nat> -> <Nat.rec(Nat)(0)(succ)(n) = n : Nat> from Nat.succ;
     exact imply_self;
   }
 

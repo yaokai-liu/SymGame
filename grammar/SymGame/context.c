@@ -36,7 +36,7 @@ SymGameContext *SymGameContext_new(Symtable *symtable, const Allocator *allocato
   context->allocator = allocator;
   context->symtable = symtable;
   context->ident_tree = AVLTree_new(allocator, nullptr);
-  context->param_array = Array_new(sizeof(Term), SYMGAME_CTR_TERM_ARRAY, allocator);
+  context->param_array = Array_new(sizeof(Term), SYMGAME_CTR_TERM_PARAMETER, allocator);
   context->kernel = SGknl_new(allocator);
   context->name_space = nullptr;
   context->param_index = 0;

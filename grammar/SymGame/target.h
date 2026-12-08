@@ -33,7 +33,7 @@
 
 typedef const char Namespace;
 typedef struct Declaration Declaration, Definition, InductiveDefinition, Theorem, Sentence;
-typedef Declaration Parameter, Intrometer;
+typedef Declaration Parameter, Intrometer, Polymeter;
 
 typedef struct PropRefine PropRefine;
 typedef struct PropRewritten PropRewritten;
@@ -72,6 +72,7 @@ typedef Type CoproductType;
 typedef Type FunctionType;
 typedef Type TypeAtom;
 typedef Type TypeIntro;
+typedef Type PolyType;
 
 typedef struct Declaration {
   REFER(const char) ident;

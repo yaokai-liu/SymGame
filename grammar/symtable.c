@@ -37,9 +37,9 @@ Symtable *Symtable_new(const Allocator *allocator) {
   symtable->allocator = allocator;
   symtable->pattern_trie = CharTrie_new(allocator);
   symtable->terminal_tree = AVLTree_new(allocator, nullptr);
-  symtable->pattern_array = Array_new(sizeof(const char), SYMGAME_CTR_PATTERN_ARRAY, allocator);
+  symtable->pattern_array = Array_new(sizeof(const char), SYMGAME_CTR_PATTERN, allocator);
   Array_append(symtable->pattern_array, "\0", 1);
-  symtable->terminal_array = Array_new(sizeof(Terminal), SYMGAME_CTR_TERMINAL_ARRAY, allocator);
+  symtable->terminal_array = Array_new(sizeof(Terminal), SYMGAME_CTR_TERMINAL, allocator);
   // TODO: SYMGAME_TERMINALS should not be add when Symtable initial
   for (uint32_t i = 0; i < SYMGAME_TERMINAL_COUNT; i ++) {
     const Terminal *keyword = &SYMGAME_TERMINALS[i];

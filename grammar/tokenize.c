@@ -41,6 +41,7 @@ static uint32_t tokenize_digits(const char * input, Token *result, const Allocat
 static uint32_t tokenize_identifier(const char * input, Token *result, const Allocator * allocator);
 static uint32_t try_tokenize_Universe(const char *input, Token *result, const Allocator *allocator);
 static uint32_t try_tokenize_Type(const char *input, Token *result, const Allocator *allocator);
+static uint32_t try_tokenize_PolyType(const char *input, Token *result, const Allocator *allocator);
 static uint32_t try_pass_comment(const char *input, uint32_t *lineno, uint32_t *column);
 
 #define fn_fall_through(len)                                                 \
@@ -146,6 +147,30 @@ inline uint32_t try_tokenize_Type(const char * const input, Token * const result
   return result->length;
 }
 
+inline uint32_t try_tokenize_PolyType(const char * const input, Token * const result, const Allocator * const allocator) {
+  const char *pText = input;
+  uint32_t len = strcmp_o(input, "PolyType");
+  if (len != lenof("PolyType")) { fn_fall_through(0); }
+  pText += len;
+  len = tokenize_number(pText, result, allocator);
+  pText += len;
+  if (!len) {
+    result->value = (void *)poly_universe_term(0);
+  } else if ((uint64_t)result->value != 0) {
+    pText += len;
+    result->value = (void *)universe_term((uint64_t)result->value);
+  } else {
+    result->type = SymGame_TOKEN_BAD_TOKEN;
+    result->length = pText - input;
+    return 0;
+  }
+  result->type = SymGame_TOKEN_POLY_UNIVERSE;
+  result->length = pText - input;
+  result->exclude = isIdentChar;
+  result->pattern = input;
+  return result->length;
+}
+
 uint32_t single_tokenize(const char * const input, Token * const result, const Allocator * const allocator) {
   if (!*input) {
     result->type = SymGame_TOKEN_TERMINATOR;
@@ -156,6 +181,7 @@ uint32_t single_tokenize(const char * const input, Token * const result, const A
   switch (*input) {
     case 'U': { return try_tokenize_Universe(input, result, allocator); }
     case 'T': { return try_tokenize_Type(input, result, allocator); }
+    case 'P': { return try_tokenize_PolyType(input, result, allocator); }
     default: {}
   }
   uint32_t length;

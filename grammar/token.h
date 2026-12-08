@@ -29,6 +29,8 @@
 #define SYMGAME_TOKEN_H
 #include <stdint.h>
 #include <allocator.h>
+#include <Aldas/refer.h>
+
 #include "generated/tokens.gen.h"
 #include "pattern.h"
 
@@ -70,11 +72,6 @@ static_assert(offsetof(Token, value) == offsetof(Terminal, value));
 static_assert(sizeof(((Token*)nullptr)->value) == sizeof(((Terminal*)nullptr)->value));
 static_assert(offsetof(Token, exclude) == offsetof(Terminal, exclude));
 static_assert(sizeof(((Token*)nullptr)->exclude) == sizeof(((Terminal*)nullptr)->exclude));
-
-typedef struct {
-  REFER(char)   name;
-} Identifier;
-
 
 const char *get_name(uint16_t type);
 void releaseToken(Token *token, const Allocator *allocator);
